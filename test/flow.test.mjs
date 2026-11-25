@@ -83,6 +83,8 @@ test('kitchen login can cook but not touch bills; bill page renders', async () =
   const item = (await call('g', 'GET', '/api/public/kayal-kitchen')).body.menu[0].items[0];
   const o = await call('g', 'POST', '/api/public/kayal-kitchen/order', { table: 'kayal-t7', items: [{ id: item.id, qty: 1 }] });
   assert.equal((await call('k', 'PUT', `/api/orders/${o.body.orderId}`, { status: 'accepted' })).status, 200);
+  assert.equal((await call('k', 'PUT', `/api/orders/${o.body.orderId}`, { status: 'ready' })).status, 200);
+  assert.equal((await call('k', 'PUT', `/api/orders/${o.body.orderId}`, { status: 'served' })).status, 200);
   assert.equal((await call('k', 'POST', `/api/tabs/${o.body.tabId}/settle`, { method: 'cash' })).status, 403);
   assert.equal((await call('k', 'GET', '/api/hotel')).status, 403);
   const page = await fetch(`${BASE}/b/kayal-kitchen?t=kayal-t7&tab=${o.body.tabId}`);
