@@ -130,7 +130,7 @@ async function renderLive() {
   const reqs = d.requests.length ? `<div class="reqs">${d.requests.map(r => `<div class="req">${{ waiter: 'Waiter', bill: 'Bill', water: 'Water' }[r.kind] || r.kind} · ${esc(r.table)} <span class="muted small">${ago(r.created_at)}</span>
       <button class="btn sm" data-req="${r.id}">Done</button></div>`).join('')}</div>` : '';
   if (liveMode === 'kitchen') {
-    const tickets = d.tabs.flatMap(t => t.orders.filter(o => ['placed', 'accepted'].includes(o.status)).map(o => ({ ...o, table: t.table }))).sort((a, b) => a.id - b.id);
+    const tickets = d.tabs.flatMap(t => t.orders.filter(o => ['placed', 'accepted', 'ready'].includes(o.status)).map(o => ({ ...o, table: t.table }))).sort((a, b) => a.id - b.id);
     box.innerHTML = (isChef() ? '' : reqs) + (tickets.length ? `<div class="kitchen">${tickets.map(o => `<div class="ticket${Date.now() - new Date(o.created_at.replace(' ', 'T') + 'Z') > 15 * 6e4 ? ' late' : ''}">
       <h3><span>#${o.no} · ${esc(o.table)}</span><span class="badge ${STATUS[o.status][1]}">${STATUS[o.status][0]}</span></h3>
       <span class="muted small">${clock(o.created_at)} · ${ago(o.created_at)}</span>
