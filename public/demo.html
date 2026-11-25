@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live demo · Photographicode</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<style>
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px; }
+  header.top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  header.top h1 { font-size: 28px; margin: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .qr { display: grid; justify-items: center; text-align: center; gap: 12px; }
+  .qr img { width: min(320px, 100%); aspect-ratio: 1; image-rendering: pixelated; }
+  .url { font: 600 14px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; background: var(--soft); padding: 8px 12px; border-radius: 8px; }
+  .step { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .step:first-of-type { border-top: 0; padding-top: 0; }
+  .n { width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .step h3 { font-size: 16px; margin: 4px 0; }
+  .step p { margin: 0 0 8px; color: var(--muted); }
+  .say { font-style: italic; color: var(--text); }
+  .creds { width: 100%; border-collapse: collapse; font-size: 14px; } .creds td { padding: 6px 0; border-top: 1px solid var(--line); }
+  .warn { background: #fff6e5; border: 1px solid #f0d49a; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .ml { font-size: 17px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Live demo: <span id="hotel">Kayal Kitchen</span></h1>
+    <span class="muted">Hand the owner your phone, or let them scan with theirs.</span>
+  </header>
+  <div class="grid">
+    <section class="card qr" aria-labelledby="scanh">
+      <h2 id="scanh" style="font-size:18px;margin:0">Scan to order at Table 5</h2>
+      <img id="qr" alt="QR code for the Table 5 menu" width="320" height="320">
+      <div class="url" id="url">loading…</div>
+      <p class="muted small" id="wifi">The owner's phone must be on the same Wi-Fi as this laptop.</p>
+      <p class="small">Payments in this demo are marked <strong>Demo payment, no money moves</strong>.</p>
+    </section>
+    <section class="card" aria-labelledby="talk">
+      <h2 id="talk" style="font-size:18px">Show it in 5 steps</h2>
+      <div class="step"><span class="n">1</span><div><h3>Owner scans the QR</h3><p>Their menu opens on their own phone. No app, no login.</p>
+        <p class="say">"This is what your guests see at the table."</p></div></div>
+      <div class="step"><span class="n">2</span><div><h3>Owner orders two dishes</h3><p>The table number is already known from the QR.</p>
+        <button class="btn primary sm" data-login="owner">Open owner dashboard</button></div></div>
+      <div class="step"><span class="n">3</span><div><h3>The order lands on the screen</h3><p>Live orders shows it within a second. Mark it accepted, then ready.</p>
+        <button class="btn sm" data-login="kitchen">Open kitchen screen</button> <button class="btn sm" data-login="staff">Open waiter tablet</button></div></div>
+      <div class="step"><span class="n">4</span><div><h3>Guest pays, money goes to the owner</h3><p>UPI straight to their own account. We take 0% commission.</p>
+        <p class="say">"No commission on any order, ever."</p></div></div>
+      <div class="step"><span class="n">5</span><div><h3>Show Sales reports and Records</h3><p>30 days of sales, every payment, and an audit trail of who changed what. A changed price or a deleted bill cannot hide.</p>
+        <p class="say ml" lang="ml">"ഓരോ രൂപയുടെയും കണക്ക് നിങ്ങളുടെ കയ്യിൽ."</p><p class="muted small">(Every rupee, on record, in your hands.)</p></div></div>
+    </section>
+  </div>
+  <div class="grid" style="margin-top:24px">
+    <section class="card" aria-labelledby="logins">
+      <h2 id="logins" style="font-size:18px">Demo logins</h2>
+      <table class="creds" id="creds"></table>
+      <p class="muted small" style="margin-top:8px">Demo accounts only. They reset with the button on the right.</p>
+    </section>
+    <section class="card">
+      <h2 style="font-size:18px">Before each meeting</h2>
+      <p>Reset puts back 30 days of sample sales and clears any test orders from the last visit.</p>
+      <button class="btn" id="reset">Reset demo</button> <span class="small" id="resetMsg" role="status"></span>
+      <p class="warn" id="remote" hidden style="margin-top:12px">You are on the public link. The login buttons and reset work only on the presenter laptop. Use the logins on the left instead.</p>
+    </section>
+  </div>
+</main>
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ROLE = { owner: 'Owner', staff: 'Waiter', kitchen: 'Kitchen' };
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || `Error ${r.status}`);
+  return d;
+}
+try {
+  const d = await (await fetch('/api/demo/info')).json();
+  $('#hotel').textContent = d.hotel;
+  $('#url').textContent = d.table;
+  $('#qr').src = '/api/qr.svg?text=' + encodeURIComponent(d.table);
+  if (d.base.startsWith('https')) $('#wifi').textContent = 'Works on any phone with internet.';
+  $('#creds').innerHTML = d.staff.map(s => `<tr><td><strong>${ROLE[s.role]}</strong></td><td>${esc(s.email)}</td><td>${esc(d.password)}</td></tr>`).join('');
+  if (!d.local) { $('#remote').hidden = false; document.querySelectorAll('[data-login], #reset').forEach(b => b.disabled = true); }
+} catch { $('#url').textContent = 'Could not reach the server. Is it running?'; }
+document.querySelectorAll('[data-login]').forEach(b => b.onclick = async () => {
+  try { await post('/api/demo/login', { role: b.dataset.login }); window.open('/dashboard', '_blank', 'noopener'); }
+  catch (e) { alert(e.message); }
+});
+$('#reset').onclick = async () => {
+  if (!confirm('Reset the demo restaurant? Test orders from this visit are removed. Other restaurants are not touched.')) return;
+  $('#resetMsg').textContent = 'Resetting…';
+  try { const r = await post('/api/demo/reset'); $('#resetMsg').textContent = `Done: ${r.orders} orders over 30 days.`; }
+  catch (e) { $('#resetMsg').textContent = e.message; }
+};
+</script>
+</body>
+</html>

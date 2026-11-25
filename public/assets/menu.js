@@ -222,7 +222,7 @@ function showPay(orderId) {
         : `<div class="payopt" style="display:grid;justify-items:center;cursor:default"><span>Scan with any UPI app</span><img class="upiqr" src="/api/qr.svg?text=${encodeURIComponent(upi)}" alt="UPI QR code"><span class="muted small">${esc(s.upi_id)}</span></div>`)
         + `<button class="btn primary" data-pm="upi">I've paid by UPI</button>` : ''}
       ${s.cash ? `<button class="payopt" data-pm="cash"><span class="ic">Cash</span><span>Pay at counter / to waiter<small>Cash or card</small></span></button>` : ''}
-      ${s.demo_pay ? `<button class="payopt" data-pm="demo"><span class="ic">Demo</span><span>Demo payment<small>Test mode: marks this paid instantly</small></span></button>` : ''}
+      ${s.demo_pay ? `<button class="payopt" data-pm="demo"><span class="ic">Demo</span><span>Demo payment<small>Demo only: no money moves, marked paid at once</small></span></button>` : ''}
     </div>`);
 }
 const pay = safely(async (method, orderId) => {

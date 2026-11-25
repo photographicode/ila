@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "ila-menu",
   "version": "1.0.0",
   "description": "QR menu and table ordering SaaS for restaurants",
@@ -7,7 +7,8 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "demo:reset": "node -e \"fetch('http://localhost:'+(process.env.PORT||4000)+'/api/demo/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(console.log)\""
   },
   "dependencies": {
     "qrcode": "^1.5.4"

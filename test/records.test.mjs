@@ -18,7 +18,7 @@ async function call(who, method, url, body) {
 }
 
 before(async () => {
-  srv = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PORT, DATA_DIR: dir, SUPER_PASSWORD: 'super-secret-1' }, stdio: 'inherit' });
+  srv = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PORT, DATA_DIR: dir, SUPER_PASSWORD: 'super-secret-1', DEMO_HISTORY: '0' }, stdio: 'inherit' });
   for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/'); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
   await call('o', 'POST', '/api/login', { email: 'demo@kayal.in', password: 'kayal1234' });
 });
