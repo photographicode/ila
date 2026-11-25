@@ -80,7 +80,7 @@ function itemHtml(i) {
   return `<article class="item${i.available ? '' : ' out'}" data-item="${i.id}">
     <div>
       <div class="tags"><span class="veg${i.veg ? '' : ' non'}" title="${i.veg ? 'Veg' : 'Non-veg'}" role="img" aria-label="${i.veg ? 'Veg' : 'Non-veg'}"></span>
-        ${i.bestseller ? '<span class="tag">★ Bestseller</span>' : ''}${i.spicy ? '<span class="tag">🌶 Spicy</span>' : ''}</div>
+        ${i.bestseller ? '<span class="tag">Bestseller</span>' : ''}${i.spicy ? '<span class="tag">Spicy</span>' : ''}</div>
       <h3>${esc(i.name)}</h3>
       <div class="price">${money(i.price)}</div>
       ${i.description ? `<p class="desc">${esc(i.description)}</p>` : ''}
@@ -144,7 +144,7 @@ const sheet = $('#sheet');
 function open(html) { $('#sheetBody').innerHTML = html; if (!sheet.open) sheet.showModal(); }
 const close = () => sheet.close();
 sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
-const head = title => `<div class="dlg-head"><h2>${title}</h2><button class="btn ghost sm" data-close aria-label="Close">✕</button></div>`;
+const head = title => `<div class="dlg-head"><h2>${title}</h2><button class="btn ghost sm" data-close aria-label="Close">Close</button></div>`;
 
 function showCart() {
   const lines = cartLines();
@@ -185,7 +185,7 @@ function showTab() {
       return `<div class="order"><header><strong>Order #${o.no} <span class="muted small">${clock(o.created_at)}</span></strong>
         <span class="badge ${color}">${label}</span></header>
         <ul>${o.lines.map(l => `<li><span>${l.qty} × ${esc(l.name)}</span><span>${money(l.qty * l.price)}</span></li>`).join('')}</ul>
-        <div class="row"><span class="muted small grow">${o.paid ? '✓ Paid' : o.status === 'cancelled' ? '' : 'Not paid yet'}</span><strong>${money(o.total)}</strong></div>
+        <div class="row"><span class="muted small grow">${o.paid ? 'Paid' : o.status === 'cancelled' ? '' : 'Not paid yet'}</span><strong>${money(o.total)}</strong></div>
         ${prepay && !o.paid && o.status === 'awaiting_payment' && !waiting.some(p => p.order_ids.includes(o.id)) ? `<button class="btn primary" data-payorder="${o.id}">Pay ${money(o.total)}</button>` : ''}
       </div>`;
     }).join('')}
@@ -193,18 +193,18 @@ function showTab() {
     <div class="totals"><div><span>Total</span><span>${money(TAB.total)}</span></div><div><span>Paid</span><span>${money(TAB.paid)}</span></div>
       <div class="grand"><span>Balance</span><span>${money(TAB.total - TAB.paid)}</span></div></div>
     <div class="actions">
-      <button class="btn" data-req="waiter">🙋 Call waiter</button>
-      <button class="btn" data-req="water">💧 Water</button>
-      ${!prepay && TAB.due ? `<button class="btn" data-req="bill">🧾 Ask for bill</button><button class="btn primary" data-paytab>Pay ${money(TAB.due)}</button>` : ''}
+      <button class="btn" data-req="waiter">Call waiter</button>
+      <button class="btn" data-req="water">Water</button>
+      ${!prepay && TAB.due ? `<button class="btn" data-req="bill">Ask for bill</button><button class="btn primary" data-paytab>Pay ${money(TAB.due)}</button>` : ''}
     </div>
-    <div class="actions"><a class="btn" href="${billUrl()}" target="_blank" rel="noopener">🧾 View / download bill</a><button class="btn" data-close>＋ Order more</button></div>`);
+    <div class="actions"><a class="btn" href="${billUrl()}" target="_blank" rel="noopener">View / download bill</a><button class="btn" data-close>+ Order more</button></div>`);
 }
 function showThanks() {
   const p = H.profile;
-  open(`${head('Thank you!')}<div class="thanks"><div class="big">🙏</div><h2>All paid. Thank you for dining with us.</h2>
+  open(`${head('Thank you!')}<div class="thanks"><h2>All paid. Thank you for dining with us.</h2>
     <p class="muted">We hope to see you again at ${esc(H.name)}.</p>
-    <div class="actions"><a class="btn" href="${billUrl()}" target="_blank" rel="noopener">🧾 Download bill (PDF)</a>
-    ${p.review_url ? `<a class="btn primary" href="${esc(p.review_url)}" target="_blank" rel="noopener">★ Rate us on Google</a>` : ''}</div></div>`);
+    <div class="actions"><a class="btn" href="${billUrl()}" target="_blank" rel="noopener">Download bill (PDF)</a>
+    ${p.review_url ? `<a class="btn primary" href="${esc(p.review_url)}" target="_blank" rel="noopener">Rate us on Google</a>` : ''}</div></div>`);
 }
 const billUrl = () => `${location.pathname.startsWith('/m/') ? `/b/${slug}` : '/bill'}?t=${encodeURIComponent(token)}&tab=${TAB.id}`;
 
@@ -217,12 +217,12 @@ function showPay(orderId) {
   const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
   open(`${head(`Pay ${money(amount)}`)}
     <div class="payopts" data-order="${orderId || ''}">
-      ${s.razorpay ? `<button class="payopt" data-pm="razorpay"><span class="ic">💳</span><span>Pay online<small>UPI, cards, wallets, net banking (secure)</small></span></button>` : ''}
-      ${upi ? (mobile ? `<a class="payopt" href="${esc(upi)}"><span class="ic">📱</span><span>Pay with any UPI app<small>GPay, PhonePe, Paytm, BHIM. Come back here after paying.</small></span></a>`
+      ${s.razorpay ? `<button class="payopt" data-pm="razorpay"><span class="ic">Card</span><span>Pay online<small>UPI, cards, wallets, net banking (secure)</small></span></button>` : ''}
+      ${upi ? (mobile ? `<a class="payopt" href="${esc(upi)}"><span class="ic">UPI</span><span>Pay with any UPI app<small>GPay, PhonePe, Paytm, BHIM. Come back here after paying.</small></span></a>`
         : `<div class="payopt" style="display:grid;justify-items:center;cursor:default"><span>Scan with any UPI app</span><img class="upiqr" src="/api/qr.svg?text=${encodeURIComponent(upi)}" alt="UPI QR code"><span class="muted small">${esc(s.upi_id)}</span></div>`)
         + `<button class="btn primary" data-pm="upi">I've paid by UPI</button>` : ''}
-      ${s.cash ? `<button class="payopt" data-pm="cash"><span class="ic">💵</span><span>Pay at counter / to waiter<small>Cash or card</small></span></button>` : ''}
-      ${s.demo_pay ? `<button class="payopt" data-pm="demo"><span class="ic">🧪</span><span>Demo payment<small>Test mode: marks this paid instantly</small></span></button>` : ''}
+      ${s.cash ? `<button class="payopt" data-pm="cash"><span class="ic">Cash</span><span>Pay at counter / to waiter<small>Cash or card</small></span></button>` : ''}
+      ${s.demo_pay ? `<button class="payopt" data-pm="demo"><span class="ic">Demo</span><span>Demo payment<small>Test mode: marks this paid instantly</small></span></button>` : ''}
     </div>`);
 }
 const pay = safely(async (method, orderId) => {

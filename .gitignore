@@ -4,3 +4,4 @@ data/
 .pages/
 leads/
 *.log
+.playwright-cli/

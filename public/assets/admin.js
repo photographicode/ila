@@ -4,7 +4,7 @@ import { $, $$, esc, money, api, toast, safely, ago } from './ui.js';
 const root = $('#root');
 let D, tab = location.hash.slice(1) || 'hotels';
 const dlg = $('#dlg');
-const openDlg = (title, html) => { $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>${title}</h2><button class="btn ghost sm" data-x aria-label="Close">✕</button></div>${html}`; dlg.showModal(); };
+const openDlg = (title, html) => { $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>${title}</h2><button class="btn ghost sm" data-x aria-label="Close">Close</button></div>${html}`; dlg.showModal(); };
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); });
 
 async function boot() {
@@ -13,7 +13,7 @@ async function boot() {
   if (me.user.role !== 'super') return login('This account is a restaurant login. Use the platform admin account.');
   root.innerHTML = `<div class="shell"><aside class="side"><a class="brandmark" href="/"><i>P</i> Photographicode</a>
     <div class="hname"><strong>Platform admin</strong>${esc(me.user.email)}</div>
-    <a class="nav" href="#hotels" data-nav="hotels">🏨 Restaurants</a><a class="nav" href="#leads" data-nav="leads">📥 Leads<span class="count" id="leadCount" hidden></span></a>
+    <a class="nav" href="#hotels" data-nav="hotels">Restaurants</a><a class="nav" href="#leads" data-nav="leads">Leads<span class="count" id="leadCount" hidden></span></a>
     <div class="bottom"><a class="nav" href="#" id="logout">↩ Log out</a></div></aside><main class="main" id="main"></main></div>`;
   $('#logout').onclick = safely(async e => { e.preventDefault(); await api('/api/logout', { method: 'POST' }); location.reload(); });
   await load();
@@ -108,7 +108,7 @@ function newHotel(lead = {}) {
   $('#nf').onsubmit = safely(async e => {
     e.preventDefault();
     const r = await api('/api/super/hotels', { body: Object.fromEntries(new FormData(e.target)) });
-    $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>Restaurant created 🎉</h2><button class="btn ghost sm" data-x>✕</button></div>
+    $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>Restaurant created</h2><button class="btn ghost sm" data-x>Close</button></div>
       <p>Send these details to the owner on WhatsApp:</p>
       <textarea readonly rows="7" id="msg">Welcome to Photographicode!\nDashboard: ${location.origin}/dashboard\nLogin: ${r.email}\nPassword: ${r.password}\nYour menu: ${location.origin}/m/${r.slug}\nYour website: ${location.origin}/h/${r.slug}\nPlease change your password after first login.</textarea>
       <button class="btn primary" id="cp">Copy message</button>`;
