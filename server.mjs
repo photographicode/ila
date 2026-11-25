@@ -722,7 +722,7 @@ function pages(req, res, url) {
   // Custom domain (menu.hotel.com) or subdomain (hotel.<platform>) -> that hotel's site + menu.
   const byHost = host && host !== BASE_HOST && (q('SELECT * FROM hotels WHERE domain=?', host) ||
     (host.endsWith('.' + BASE_HOST) && q('SELECT * FROM hotels WHERE slug=?', host.slice(0, -BASE_HOST.length - 1))));
-  const PAGE = { m: 'menu.html', h: 'hotel.html', b: 'bill.html', p: 'paper.html' };
+  const PAGE = { m: 'menu.html', h: 'hotel.html', b: 'bill.html', p: 'paper.html', paper: 'paper.html' };
   if (byHost) {
     if (p === '/' || p === '') return sendPage(res, 'hotel.html', byHost);
     if (p === '/menu') return sendPage(res, 'menu.html', byHost);
@@ -733,6 +733,9 @@ function pages(req, res, url) {
     const h = q('SELECT * FROM hotels WHERE slug=?', m[2]);
     return h ? sendPage(res, PAGE[m[1]], h) : notFound(res);
   }
+  if (p === '/field' || p === '/field/') return sendPage(res, 'field.html');
+  if (p.startsWith('/field/')) return sendStatic(res, path.join(ROOT, '.pages', 'field'), p.slice(7)) || notFound(res);
+  if (p === '/paper') return sendPage(res, 'paper.html');
   const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html' }[p];
   if (fixed) return sendPage(res, fixed);
   notFound(res);

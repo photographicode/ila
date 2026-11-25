@@ -76,7 +76,7 @@ const STATUSES = { new: 'Not visited', visited: 'Visited', interested: 'Interest
 const store = JSON.parse(localStorage.getItem(KEY) || '{}'); // slug -> { s, note, at }
 const save = () => localStorage.setItem(KEY, JSON.stringify(store));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const cafes = await (await fetch('cafes.json')).json();
+const cafes = await (await fetch('/field/cafes.json')).json();
 const link = c => `${location.origin}/demo/${c.slug}/`;
 const msg = c => `Namaskaram! 🙏 I made a sample QR menu for ${c.name}. Guests scan, order from the table and pay by UPI to you, 0% commission.\n\nSee it here: ${link(c)}\n\nFree Google page and a free 30-sec video too. – Joel, Photographicode`;
 const f = { q: '', area: '', s: '' };
