@@ -129,4 +129,11 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   .appearance { grid-template-columns: 1fr; }
   .phone { position: static; margin: 0 auto; width: 320px; height: 640px; }
 }
+@media (max-width: 600px) {
+  .mcat > header, .irow { flex-wrap: wrap; }
+  .iconbtn { width: auto; min-width: 32px; padding: 0 6px; }
+  table.t.staff { table-layout: fixed; }
+  table.t.staff td { overflow-wrap: anywhere; }
+  table.t.staff .badge { white-space: normal; }
+}
 @media print { .side, .top .btn { display: none; } .shell { display: block; } }

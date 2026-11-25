@@ -557,7 +557,7 @@ VIEWS.account = async main => {
   const staff = isOwner() ? await api('/api/staff') : [];
   main.innerHTML = top('Staff & account') + `
     ${isOwner() ? `<div class="card"><h2>Staff logins</h2><p class="muted small">Waiters see live orders, settle bills and mark dishes sold out. Kitchen logins open straight into the chef screen: dishes to cook, oldest first, late ones (15+ min) in red. Neither can change prices or settings.</p>
-      <table class="t"><tbody>${staff.map(u => `<tr><td>${esc(u.name || '')}</td><td>${esc(u.email)}</td><td><span class="badge">${ROLE[u.role] || u.role}</span></td>
+      <table class="t staff"><tbody>${staff.map(u => `<tr><td>${esc(u.name || '')}</td><td>${esc(u.email)}</td><td><span class="badge">${ROLE[u.role] || u.role}</span></td>
         <td class="num">${u.role !== 'owner' ? `<button class="btn sm ghost danger" data-sdel="${u.id}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table>
       <form id="sf" class="row" style="margin-top:12px"><input name="name" placeholder="Name" style="max-width:160px"><input name="email" type="email" placeholder="Email" required style="max-width:220px">
         <input name="password" type="password" placeholder="Password (8+ chars)" minlength="8" required style="max-width:200px" autocomplete="new-password"><select name="role" style="max-width:180px"><option value="staff">Waiter / cashier</option><option value="kitchen">Kitchen (chef screen)</option></select><button class="btn">Add staff</button></form></div>` : ''}
