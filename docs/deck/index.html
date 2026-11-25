@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photographicode · QR menu and table ordering for your restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@500;700&display=swap">
+<style>
+  /* One slide per screen; arrow keys / click to move; Chrome "Print > Save as PDF" gives one slide per page. */
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --bg: #f7f7f5; --ink: #161616; --muted: #5d5d5d; --brand: #2f6b2f; --accent: #c8902e; --line: #e2e2dc; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #2a2a28; font-family: Inter, system-ui, sans-serif; color: var(--ink); }
+  .slide { width: 1280px; height: 720px; margin: 24px auto; background: var(--bg); position: relative; overflow: hidden;
+           padding: 64px 80px; display: grid; align-content: center; gap: 20px; page-break-after: always; break-after: page; }
+  .slide.split { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
+  .slide.wide { grid-template-columns: 420px 1fr; align-items: center; gap: 48px; }
+  .k { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: 64px; line-height: 1.05; margin: 0; letter-spacing: -.02em; }
+  h2 { font-size: 44px; line-height: 1.1; margin: 0; letter-spacing: -.015em; }
+  p.lead { font-size: 26px; line-height: 1.4; color: var(--muted); margin: 0; max-width: 900px; }
+  ul.big { margin: 0; padding: 0; list-style: none; display: grid; gap: 18px; font-size: 26px; line-height: 1.35; }
+  ul.big li { padding-left: 34px; position: relative; } ul.big li::before { content: ''; position: absolute; left: 0; top: 12px; width: 14px; height: 14px; border-radius: 3px; background: var(--brand); }
+  .ml { font-family: 'Noto Sans Malayalam', Inter, sans-serif; color: var(--brand); font-size: 28px; font-weight: 700; margin: 0; }
+  .shot { border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0,0,0,.12); max-height: 560px; width: 100%; object-fit: contain; object-position: top; background: #fff; }
+  .phone { max-height: 560px; width: auto; border-radius: 28px; border: 8px solid #1d1d1d; box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+  .phones { display: flex; gap: 28px; justify-content: center; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 12px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
+  .step b { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 22px; margin-bottom: 14px; }
+  .step h3 { font-size: 26px; margin: 0 0 8px; } .step p { font-size: 20px; color: var(--muted); margin: 0; line-height: 1.4; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .vs div { border-radius: 16px; padding: 32px; font-size: 24px; line-height: 1.4; }
+  .vs .them { background: #fff; border: 1px solid var(--line); } .vs .us { background: var(--brand); color: #fff; }
+  .vs strong { display: block; font-size: 52px; margin: 6px 0; }
+  .price { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .price div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 32px; font-size: 22px; line-height: 1.45; }
+  .price .hi { border: 3px solid var(--accent); }
+  .price strong { display: block; font-size: 56px; letter-spacing: -.02em; margin: 6px 0; }
+  .fine { font-size: 17px; color: var(--muted); margin: 0; }
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 28px; display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+  .brandmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+  .brandmark i { font-style: normal; width: 34px; height: 34px; border-radius: 8px; background: var(--brand); color: #fff; display: grid; place-items: center; }
+  .qr { width: 260px; height: 260px; background: #fff; padding: 12px; border-radius: 12px; border: 1px solid var(--line); }
+  @media screen { body.present { overflow: hidden; }
+                  body.present .slide { display: none; margin: 0; position: fixed; left: 0; top: 0; transform-origin: top left; }
+                  body.present .slide.on { display: grid; } }
+  @media print { html, body { background: none; } .slide { margin: 0; } .hint { display: none; } }
+  .hint { position: fixed; bottom: 10px; right: 14px; color: #bbb; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <span class="brandmark"><i>P</i> Photographicode</span>
+  <h1>Guests order from the table.<br>You keep every rupee.</h1>
+  <p class="lead">QR menu, table ordering and payments straight to your own UPI. No app for guests. No commission for us.</p>
+  <p class="ml" lang="ml">നിങ്ങളുടെ ഹോട്ടൽ, നിങ്ങളുടെ പണം.</p>
+  <div class="foot"><span>Kochi, Kerala</span><span>1</span></div>
+</section>
+
+<section class="slide">
+  <div class="k">The rush hour problem</div>
+  <h2>Busy tables, slow orders, and someone else taking a cut</h2>
+  <ul class="big">
+    <li>Guests wait for a menu, then wait again for the waiter.</li>
+    <li>Orders get misheard. Wrong dish, unhappy table.</li>
+    <li>Delivery apps take 25–35% of each order once fees and discounts are added.</li>
+    <li>At the end of the day, nobody can say exactly who changed what.</li>
+  </ul>
+  <div class="foot"><span>Photographicode</span><span>2</span></div>
+</section>
+
+<section class="slide">
+  <div class="k">How it works</div>
+  <h2>Three steps. Nothing to install.</h2>
+  <div class="steps">
+    <div class="step"><b>1</b><h3>Scan</h3><p>The QR on the table already knows the table number.</p></div>
+    <div class="step"><b>2</b><h3>Order</h3><p>Photos, prices, veg marks. Add dishes, place the order.</p></div>
+    <div class="step"><b>3</b><h3>Cook and serve</h3><p>The order appears on the kitchen screen in a second.</p></div>
+  </div>
+  <div class="foot"><span>Photographicode</span><span>3</span></div>
+</section>
+
+<section class="slide split">
+  <div style="display:grid;gap:20px">
+    <div class="k">What your guest sees</div>
+    <h2>Your menu, on their phone</h2>
+    <ul class="big"><li>Your name, your colours</li><li>Search and veg-only filter</li><li>Call waiter, ask for water, ask for bill</li><li>Live order status at the table</li></ul>
+  </div>
+  <div class="phones"><img class="phone" src="shots/guest-menu.png" alt="Guest menu on a phone"><img class="phone" src="shots/guest-status.png" alt="Order status on a phone"></div>
+  <div class="foot"><span>Real screens from the working app</span><span>4</span></div>
+</section>
+
+<section class="slide wide">
+  <div style="display:grid;gap:20px">
+    <div class="k">Kitchen and waiters</div>
+    <h2>Every order, the moment it is placed</h2>
+    <ul class="big"><li>Kitchen marks cooking and ready</li><li>Waiters take orders on a tablet too</li><li>Pause ordering in one tap when the kitchen is full</li></ul>
+  </div>
+  <img class="shot" src="shots/owner-live.png" alt="Live orders screen">
+  <div class="foot"><span>Real screens from the working app</span><span>5</span></div>
+</section>
+
+<section class="slide wide">
+  <div style="display:grid;gap:20px">
+    <div class="k">Owner dashboard</div>
+    <h2>Know your day at a glance</h2>
+    <ul class="big"><li>Change prices, photos and sold-out in seconds</li><li>Daily sales and busy hours</li><li>Top dishes, cash and UPI totals</li></ul>
+  </div>
+  <img class="shot" src="shots/owner-reports.png" alt="Sales reports">
+  <div class="foot"><span>Real screens from the working app</span><span>6</span></div>
+</section>
+
+<section class="slide wide">
+  <div style="display:grid;gap:20px">
+    <div class="k">Records and audit</div>
+    <h2>Every rupee and every change, on record</h2>
+    <ul class="big"><li>Every payment, by table and method</li><li>Who changed a price, closed a bill or cancelled an order</li><li>Day-close report in one click</li><li>If anyone edits old records, the screen warns you</li></ul>
+  </div>
+  <img class="shot" src="shots/owner-audit.png" alt="Audit trail">
+  <div class="foot"><span>Only the owner login can open Records</span><span>7</span></div>
+</section>
+
+<section class="slide">
+  <div class="k">Your money</div>
+  <h2>Payment goes straight to your UPI</h2>
+  <div class="vs">
+    <div class="them">Delivery apps, once fees and discounts are added<strong>25–35%</strong>of every order</div>
+    <div class="us">Photographicode<strong>0%</strong>commission. Guests pay your own GPay, PhonePe or Paytm. We never touch the money.</div>
+  </div>
+  <div class="foot"><span>Photographicode</span><span>8</span></div>
+</section>
+
+<section class="slide">
+  <div class="k">Price</div>
+  <h2>Less than a cup of tea per day</h2>
+  <div class="price">
+    <div class="hi">Founding offer · first 25 restaurants<strong>₹299 / month</strong>First month free. Price locked for life.</div>
+    <div>Standard<strong>₹499 / month</strong>No contract. Cancel any time.</div>
+  </div>
+  <p class="fine">Free for everyone: Google page, QR menu, 30-second promo reel, Google Maps fix. Prices exclude 18% GST. Printed QR stands at cost.</p>
+  <div class="foot"><span>Photographicode</span><span>9</span></div>
+</section>
+
+<section class="slide">
+  <div class="k">Switching</div>
+  <h2>Keep your billing system. We sit next to it.</h2>
+  <ul class="big">
+    <li>No need to replace Petpooja or your POS.</li>
+    <li>Send us your menu or a POS export. We set it up for you.</li>
+    <li>Locked into another contract? We cover free months until it ends, up to 6.</li>
+    <li>Leave any time and take all your data with you as a spreadsheet.</li>
+  </ul>
+  <div class="foot"><span>Photographicode</span><span>10</span></div>
+</section>
+
+<section class="slide split">
+  <div style="display:grid;gap:20px">
+    <div class="k">Try it now</div>
+    <h2>Scan and order from Kayal Kitchen, our demo restaurant</h2>
+    <p class="lead">Order two dishes and watch them arrive on the kitchen screen.</p>
+    <p class="ml" lang="ml">ഒന്ന് സ്കാൻ ചെയ്ത് നോക്കൂ.</p>
+    <p style="font-size:24px;margin:0"><strong>Joel · Photographicode</strong><br>WhatsApp +91 80754 11602</p>
+  </div>
+  <div style="display:grid;justify-items:center;gap:12px"><img class="qr" src="shots/demo-qr.svg" alt="QR to the live demo"><span class="fine" id="demourl">__DEMO_URL__</span></div>
+  <div class="foot"><span>Photographicode</span><span>11</span></div>
+</section>
+
+<span class="hint">Arrow keys or click to move · P to print</span>
+<script>
+// Present mode on screen: one slide fills the window. Print keeps the plain one-per-page layout.
+const slides = [...document.querySelectorAll('.slide')];
+let i = Math.max(0, (+location.hash.slice(1) || 1) - 1);
+function fit() { const s = Math.min(innerWidth / 1280, innerHeight / 720); slides.forEach(el => el.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px,${(innerHeight - 720 * s) / 2}px) scale(${s})`); }
+function show() { slides.forEach((el, n) => el.classList.toggle('on', n === i)); history.replaceState(null, '', '#' + (i + 1)); }
+const present = on => { document.body.classList.toggle('present', on); if (on) fit(); else slides.forEach(el => el.style.transform = ''); };
+present(!matchMedia('print').matches); show();
+addEventListener('resize', fit);
+addEventListener('beforeprint', () => present(false));
+addEventListener('afterprint', () => present(true));
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) i = Math.min(i + 1, slides.length - 1);
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) i = Math.max(i - 1, 0);
+  else if (e.key.toLowerCase() === 'p') return print();
+  else return;
+  show();
+});
+addEventListener('click', e => { i = e.clientX > innerWidth / 3 ? Math.min(i + 1, slides.length - 1) : Math.max(i - 1, 0); show(); });
+</script>
+</body>
+</html>
