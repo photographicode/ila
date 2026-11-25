@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="hotel" content="{{SLUG}}">
+<!--SEO-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<style>
+  /* Printable paper menu generated from the live digital menu, for guests who prefer paper. */
+  body { background: #ddd; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 10mm auto; padding: 14mm 14mm 10mm; background: #fff; color: #1a1a1a; box-shadow: 0 6px 30px #0003; }
+  header { text-align: center; border-bottom: 3px double var(--brand); padding-bottom: 6mm; margin-bottom: 6mm; }
+  header img { width: 22mm; height: 22mm; object-fit: cover; border-radius: 4mm; margin: 0 auto 3mm; }
+  header h1 { font-size: 30px; color: var(--brand); margin: 0; font-family: var(--font); }
+  header p { margin: 1mm 0 0; color: #555; }
+  .cols { columns: 2; column-gap: 10mm; }
+  .cat { break-inside: avoid-column; margin-bottom: 6mm; }
+  .cat h2 { font-size: 17px; color: var(--brand); border-bottom: 1px solid #ccc; padding-bottom: 1mm; margin-bottom: 2mm; font-family: var(--font); text-transform: uppercase; letter-spacing: 1px; }
+  .it { display: flex; gap: 2mm; align-items: baseline; margin: 1.6mm 0; break-inside: avoid; }
+  .it .n { font-weight: 600; } .it .d { display: block; font-size: 11px; color: #666; font-weight: 400; }
+  .it .dots { flex: 1; border-bottom: 1px dotted #aaa; transform: translateY(-3px); min-width: 4mm; }
+  .it .p { font-weight: 700; white-space: nowrap; }
+  .it .veg { transform: translateY(2px); }
+  footer { display: flex; align-items: center; gap: 6mm; border-top: 1px solid #ccc; margin-top: 6mm; padding-top: 5mm; font-size: 12px; color: #444; }
+  footer img { width: 26mm; height: 26mm; }
+  .bar { text-align: center; margin: 10px; }
+  @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .bar { display: none; } @page { size: A4; margin: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><button class="btn primary" onclick="print()">🖨 Print / Save as PDF</button></div>
+<div class="sheet" id="sheet"><p>Loading…</p></div>
+<script type="module">
+  import { $, esc, money, api, applyTheme } from '/assets/ui.js';
+  const slug = $('meta[name=hotel]').content;
+  try {
+    const { hotel: h, menu } = await api(`/api/public/${slug}`);
+    applyTheme({ ...h.theme, neu: false });
+    const p = h.profile;
+    $('#sheet').innerHTML = `<header>${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ''}<h1>${esc(h.name)}</h1>${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}</header>
+      <div class="cols">${menu.map(c => `<div class="cat"><h2>${esc(c.name)}</h2>${c.items.map(i => `<div class="it"><span class="veg${i.veg ? '' : ' non'}"></span>
+        <span class="n">${esc(i.name)}${i.description ? `<span class="d">${esc(i.description)}</span>` : ''}</span><span class="dots"></span><span class="p">${money(i.price)}</span></div>`).join('')}</div>`).join('')}</div>
+      <footer><img src="/api/qr.svg?text=${encodeURIComponent(h.menuUrl)}" alt="QR code to the online menu"><div>
+        <b>Scan for photos, today's specials & to order from your phone.</b><br>${h.settings.tax_pct ? `GST ${h.settings.tax_pct}% extra.` : 'Prices include taxes.'} ${esc(p.address || '')} ${p.phone ? '· ' + esc(p.phone) : ''}<br>
+        <span style="color:#999">Printed ${new Date().toLocaleDateString('en-IN')}. Always matches the live menu.</span></div></footer>`;
+  } catch (e) { $('#sheet').textContent = e.message; }
+</script>
+</body>
+</html>

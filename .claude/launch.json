@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "ila", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs"], "port": 4000 },
+    { "name": "ila-static", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "4100", "-d", "site"], "port": 4100 }
+  ]
+}
