@@ -28,7 +28,7 @@ function loginView() {
     <label>Email<input name="email" type="email" autocomplete="username" required></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
     <button class="btn primary block">Sign in</button>
-    <p class="muted small" style="margin:0">Demo: <span class="code">demo@kayal.in</span> / <span class="code">kayal1234</span></p>
+    <p class="muted small" style="margin:0">Demo (<span class="code">kayal1234</span>): Owner <span class="code">demo@kayal.in</span> · Waiter <span class="code">ravi@kayal.in</span> · Chef <span class="code">chef@kayal.in</span></p>
   </form></div>`;
   $('#lf').onsubmit = safely(async e => {
     e.preventDefault();

@@ -24,6 +24,8 @@ after(() => { srv.kill(); try { fs.rmSync(dir, { recursive: true, force: true })
 
 test('first start fills 30 days, owner sees sales and a verified audit trail', async () => {
   assert.equal((await call('o', 'POST', '/api/demo/login', { role: 'owner' })).status, 200);
+  assert.equal((await call('w', 'POST', '/api/login', { email: 'ravi@kayal.in', password: 'kayal1234' })).status, 200);
+  assert.equal((await call('k', 'POST', '/api/login', { email: 'chef@kayal.in', password: 'kayal1234' })).status, 200);
   const rep = (await call('o', 'GET', '/api/reports?days=30')).body;
   assert.ok(rep.orders > 300, `orders ${rep.orders}`);
   assert.ok(rep.daily.length >= 29);
