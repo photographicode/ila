@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ila by Photographicode · QR menu and table ordering</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<style>
+  body { margin: 0; font: 17px/1.55 Inter, system-ui, sans-serif; color: #161616; background: #f7f7f5; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: 36px; line-height: 1.15; margin: 0 0 8px; } .muted { color: #5d5d5d; }
+  .card { background: #fff; border: 1px solid #e2e2dc; border-radius: 14px; padding: 22px 24px; margin: 18px 0; }
+  .card h2 { font-size: 20px; margin: 0 0 6px; }
+  a.btn { display: inline-block; background: #2f6b2f; color: #fff; text-decoration: none; font-weight: 600; padding: 10px 18px; border-radius: 10px; margin: 6px 8px 0 0; }
+  a.btn.ghost { background: #fff; color: #2f6b2f; border: 1px solid #2f6b2f; }
+  table { border-collapse: collapse; font-size: 15px; } td { padding: 4px 16px 4px 0; }
+  code { background: #f0f0ec; padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="muted">Photographicode · Kochi</p>
+  <h1>QR menu and table ordering. Payment straight to the restaurant's UPI. 0% commission.</h1>
+
+  <div class="card">
+    <h2>Live demo restaurant: Kayal Kitchen</h2>
+    <p class="muted">Scan or open the guest menu, place an order, then log in to see it arrive.</p>
+    <!-- LIVE: the public link changes when the tunnel restarts; update https://anytime-hiring-logging-carbon.trycloudflare.com in this file -->
+    <a class="btn" id="menu" href="https://anytime-hiring-logging-carbon.trycloudflare.com/m/kayal-kitchen?t=kayal-t5">Order as a guest</a>
+    <a class="btn ghost" id="dash" href="https://anytime-hiring-logging-carbon.trycloudflare.com/dashboard">Owner dashboard</a>
+    <a class="btn ghost" id="demo" href="https://anytime-hiring-logging-carbon.trycloudflare.com/demo">Presenter page</a>
+    <p style="margin-top:14px">Demo logins (demo data only, password <code>kayal1234</code>):</p>
+    <table><tr><td>Owner</td><td>demo@kayal.in</td></tr><tr><td>Waiter</td><td>ravi@kayal.in</td></tr><tr><td>Kitchen</td><td>chef@kayal.in</td></tr></table>
+    <p class="muted" style="font-size:14px;margin-top:12px">The live demo runs on the presenter's laptop. If a link does not open, the laptop is off; message us on WhatsApp.</p>
+  </div>
+
+  <div class="card">
+    <h2>Presentation</h2>
+    <p class="muted">11 slides for restaurant owners. Arrow keys to move.</p>
+    <a class="btn" href="deck/">Open presentation</a> <a class="btn ghost" href="deck/ila-presentation.pdf">Download PDF</a>
+  </div>
+
+  <div class="card">
+    <h2>Talk to us</h2>
+    <p>Joel · WhatsApp <a href="https://wa.me/918075411602">+91 80754 11602</a></p>
+    <p class="muted" style="font-size:14px">Code: <a href="https://github.com/photographicode/ila">github.com/photographicode/ila</a></p>
+  </div>
+</main>
+</body>
+</html>
