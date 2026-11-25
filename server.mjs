@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
+import os from 'node:os';
+import { resetDemo, DEMO_SLUG, DEMO_STAFF, DEMO_PASSWORD } from './demo.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(ROOT, 'public');
@@ -82,7 +84,7 @@ function audit(c, action, entity, entityId = null, before = null, after = null) 
   const userId = u ? (u.id ?? null) : null;
   const b = before === null || before === undefined ? null : JSON.stringify(before);
   const a = after === null || after === undefined ? null : JSON.stringify(after);
-  const createdAt = q("SELECT datetime('now') d").d;
+  const createdAt = c?.at || q("SELECT datetime('now') d").d; // c.at: demo history backfill only
   const prev = hotelId === null
     ? q('SELECT hash FROM audit WHERE hotel_id IS NULL ORDER BY id DESC LIMIT 1')
     : q('SELECT hash FROM audit WHERE hotel_id=? ORDER BY id DESC LIMIT 1', hotelId);
@@ -791,6 +793,33 @@ on('GET', '/api/records/dayclose', c => {
     ordersByStatus: orders.reduce((acc, o) => { acc[o.status] = (acc[o.status] || 0) + 1; return acc; }, {}),
   };
 });
+// ---------- owner demo (/demo presenter page) ----------
+// Auto-login and reset only for the demo hotel, and only from this PC or its Wi-Fi: requests through the public
+// tunnel carry forwarding headers and are refused, so strangers on the public link cannot reset the demo.
+const PRIVATE_IP = /^(::1|127\.|::ffff:127\.|10\.|::ffff:10\.|192\.168\.|::ffff:192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::ffff:172\.(1[6-9]|2\d|3[01])\.)/;
+const onSite = req => PRIVATE_IP.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers['cf-connecting-ip'];
+const lanIp = () => Object.values(os.networkInterfaces()).flat()
+  .find(i => i && i.family === 'IPv4' && !i.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(i.address))?.address;
+on('GET', '/api/demo/info', ({ req }) => {
+  const h = q('SELECT id,name FROM hotels WHERE slug=?', DEMO_SLUG); need(h, 404, 'Demo hotel missing');
+  const local = onSite(req), ip = lanIp();
+  const base = local && ip && !PUBLIC_URL.startsWith('https') ? `http://${ip}:${PORT}` : PUBLIC_URL;
+  return { hotel: h.name, local, base, table: `${base}/m/${DEMO_SLUG}?t=kayal-t5`, staff: DEMO_STAFF.map(({ email, role }) => ({ email, role })), password: DEMO_PASSWORD };
+});
+on('POST', '/api/demo/login', ({ req, res, body }) => {
+  need(onSite(req), 403, 'Demo shortcuts work only on the presenter laptop');
+  const role = ['owner', 'staff', 'kitchen'].includes(body.role) ? body.role : 'owner';
+  const u = q("SELECT u.* FROM users u JOIN hotels h ON h.id=u.hotel_id WHERE h.slug=? AND u.role=? ORDER BY u.id LIMIT 1", DEMO_SLUG, role);
+  need(u, 404, 'Reset the demo first');
+  startSession(res, u.id);
+  return { ok: true, role };
+});
+on('POST', '/api/demo/reset', ({ req }) => {
+  need(onSite(req), 403, 'Demo shortcuts work only on the presenter laptop');
+  const out = resetDemo({ q, all, run, tx, hashPw, audit });
+  emit(q('SELECT id FROM hotels WHERE slug=?', DEMO_SLUG).id, null, 'settings');
+  return { ok: true, ...out };
+});
 on('GET', '/api/staff', c => all('SELECT id,email,name,role FROM users WHERE hotel_id=? ORDER BY id', owner(c).hotel_id));
 on('POST', '/api/staff', c => {
   const u = owner(c); const email = str(c.body.email, 120).toLowerCase();
@@ -932,7 +961,7 @@ function pages(req, res, url) {
     const demo = q("SELECT * FROM hotels WHERE slug='kayal-kitchen'");
     return demo ? sendPage(res, 'paper.html', demo) : notFound(res);
   }
-  const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html' }[p];
+  const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html', '/demo': 'demo.html' }[p];
   if (fixed) return sendPage(res, fixed);
   notFound(res);
 }
@@ -968,5 +997,7 @@ if (!q("SELECT 1 x FROM users WHERE role='super'")) {
   console.log(`Super admin created: ${email} (password saved in data/ADMIN-LOGIN.txt)`);
 }
 if (process.env.NO_DEMO !== '1' && !q("SELECT 1 x FROM hotels WHERE slug='kayal-kitchen'")) (await import('./seed.mjs')).seed({ run, q, hashPw, tx });
+// A brand-new demo hotel gets 30 days of sample history so the owner dashboard is not empty in a sales meeting.
+if (process.env.NO_DEMO !== '1' && process.env.DEMO_HISTORY !== '0' && !q("SELECT 1 x FROM orders o JOIN hotels h ON h.id=o.hotel_id WHERE h.slug='kayal-kitchen'")) resetDemo({ q, all, run, tx, hashPw, audit });
 
 server.listen(PORT, '0.0.0.0', () => console.log(`Photographicode Menu running on ${PUBLIC_URL}  (admin: /admin, hotel dashboard: /dashboard)`));
