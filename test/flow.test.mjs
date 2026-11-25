@@ -92,6 +92,24 @@ test('kitchen login can cook but not touch bills; bill page renders', async () =
   assert.match(await page.text(), /Save as PDF/);
 });
 
+test('BUG-8: handle bill URL without tab parameter (latest bill or clear message and disabled print)', async () => {
+  const item = (await call('g', 'GET', '/api/public/kayal-kitchen')).body.menu[0].items[0];
+  const o = await call('g', 'POST', '/api/public/kayal-kitchen/order', { table: 'kayal-t3', items: [{ id: item.id, qty: 1 }] });
+  
+  // Without tab parameter, loads latest bill for table
+  const pageWithLatest = await fetch(`${BASE}/b/kayal-kitchen?t=kayal-t3`);
+  assert.equal(pageWithLatest.status, 200);
+  const htmlLatest = await pageWithLatest.text();
+  assert.match(htmlLatest, /Sub total/);
+
+  // Without tab parameter and no bill exists for table (kayal-t8 settled/closed or fresh table), shows message and disables print
+  const pageNoBill = await fetch(`${BASE}/b/kayal-kitchen?t=kayal-t8`);
+  assert.equal(pageNoBill.status, 200);
+  const htmlNoBill = await pageNoBill.text();
+  assert.match(htmlNoBill, /No bill found/);
+  assert.match(htmlNoBill, /disabled/);
+});
+
 test('documented short links resolve with useful content', async () => {
   const field = await fetch(`${BASE}/field`);
   assert.equal(field.status, 200);
