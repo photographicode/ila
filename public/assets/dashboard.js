@@ -6,9 +6,9 @@ let ME, HOTEL, view = location.hash.slice(1) || 'live';
 let es = null, sound = localStorage.getItem('ila:sound') === '1', liveData = null, liveMode = localStorage.getItem('ila:livemode') || 'tables';
 
 const NAV = [
-  ['live', '🛎️', 'Live orders'], ['take', '📝', 'Take order'], ['history', '🧾', 'Order history'], ['menu', '🍛', 'Menu'], ['tables', '🔳', 'Tables & QR'],
-  ['look', '🎨', 'Appearance', 1], ['website', '🌐', 'Website', 1], ['payments', '💳', 'Payments & settings', 1],
-  ['reports', '📈', 'Sales reports', 1], ['account', '👥', 'Staff & account'],
+  ['live', '', 'Live orders'], ['take', '', 'Take order'], ['history', '', 'Order history'], ['menu', '', 'Menu'], ['tables', '', 'Tables & QR'],
+  ['look', '', 'Appearance', 1], ['website', '', 'Website', 1], ['payments', '', 'Payments & settings', 1],
+  ['reports', '', 'Sales reports', 1], ['account', '', 'Staff & account'],
 ];
 const isOwner = () => ME.user.role === 'owner';
 const isChef = () => ME.user.role === 'kitchen';
@@ -34,7 +34,106 @@ function loginView() {
     e.preventDefault();
     const f = new FormData(e.target);
     await api('/api/login', { body: { email: f.get('email'), password: f.get('password') } });
-    boot();
+// ---------- records (auditing) ----------
+let REC_TAB = 'transactions';
+VIEWS.records = async main => {
+  main.innerHTML = top('Records', '') + `<div class="row" style="margin-bottom:12px;gap:8px">
+    <button class="btn ${REC_TAB === 'transactions' ? 'primary' : ''}" data-rtab="transactions">Transactions</button>
+    <button class="btn ${REC_TAB === 'audit' ? 'primary' : ''}" data-rtab="audit">Audit trail</button>
+    <button class="btn ${REC_TAB === 'dayclose' ? 'primary' : ''}" data-rtab="dayclose">Day close</button></div>
+    <div id="rec"></div>`;
+  $$('[data-rtab]').forEach(b => b.onclick = () => { REC_TAB = b.dataset.rtab; go('records'); });
+  const box = $('#rec');
+  if (REC_TAB === 'transactions') await renderRecTransactions(box);
+  else if (REC_TAB === 'audit') await renderRecAudit(box);
+  else await renderRecDayclose(box);
+};
+
+async function renderRecTransactions(box) {
+  const today = new Date().toLocaleDateString('en-CA');
+  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px">
+    <label class="small">From<input type="date" id="rf" value="${today}" style="width:auto"></label>
+    <label class="small">To<input type="date" id="rt" value="${today}" style="width:auto"></label>
+    <label class="small">Method<select id="rm" style="width:auto"><option value="">All</option><option>cash</option><option>card</option><option>upi</option><option>demo</option><option>razorpay</option></select></label>
+    <label class="small">Status<select id="rs" style="width:auto"><option value="">All</option><option>paid</option><option>claimed</option><option>created</option><option>rejected</option></select></label>
+    <button class="btn sm" id="rload">Apply</button>
+    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">⬇ CSV</a></div></div>
+    <div id="rtotals"></div><div class="card scroll" id="rtable"></div>`;
+  const load = safely(async () => {
+    const params = new URLSearchParams({ from: $('#rf').value, to: $('#rt').value });
+    if ($('#rm').value) params.set('method', $('#rm').value);
+    if ($('#rs').value) params.set('status', $('#rs').value);
+    const d = await api('/api/records/transactions?' + params);
+    $('#rtotals').innerHTML = `<div class="kpis"><div class="kpi"><span>Transactions</span><strong>${d.totals.count}</strong></div>
+      <div class="kpi"><span>Total</span><strong>${money(d.totals.amount)}</strong></div>
+      ${d.totals.byMethod.map(m => `<div class="kpi"><span>${esc(m.method)}</span><strong>${money(m.amount)} <span class="muted small">(${m.count})</span></strong></div>`).join('')}</div>`;
+    $('#rtable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>ID</th><th>Time</th><th>Table</th><th>Orders</th><th>Method</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
+      ${d.rows.map(r => `<tr><td>${r.id}</td><td>${clock(r.created_at)}</td><td>${esc(r.table || '—')}</td><td>${r.order_ids.join(', ')}</td><td>${esc(r.method)}</td><td>${esc(r.status)}</td><td class="num">${money(r.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No transactions in this range.</p>';
+    $('#rcsv').href = '/api/export/transactions.csv?' + params;
+  });
+  $('#rload').onclick = load; await load();
+}
+
+async function renderRecAudit(box) {
+  const today = new Date().toLocaleDateString('en-CA');
+  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px">
+    <label class="small">From<input type="date" id="af" value="" style="width:auto"></label>
+    <label class="small">To<input type="date" id="at" value="" style="width:auto"></label>
+    <label class="small">User<input type="text" id="au" placeholder="name or id" style="width:140px"></label>
+    <label class="small">Action<input type="text" id="aa" placeholder="item.update" style="width:140px"></label>
+    <button class="btn sm" id="aload">Apply</button>
+    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">⬇ CSV</a></div></div>
+    <div id="achain" class="card" style="margin-bottom:12px">Checking chain…</div>
+    <div class="card scroll" id="atable"></div>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" id="aprev">← Prev</button><span class="muted small" id="apage"></span><button class="btn sm" id="anext">Next →</button></div>`;
+  let page = 1;
+  const loadChain = safely(async () => {
+    const v = await api('/api/records/verify');
+    $('#achain').innerHTML = v.ok ? '<span class="badge green">Chain verified</span> <span class="muted small">Every audit row is intact.</span>'
+      : '<span class="badge red">Chain broken</span> <span class="muted small">First broken row id: ' + esc(v.brokenId) + '</span>';
+  });
+  const load = safely(async () => {
+    const params = new URLSearchParams({ page: String(page), limit: '50' });
+    if ($('#af').value) params.set('from', $('#af').value);
+    if ($('#at').value) params.set('to', $('#at').value);
+    if ($('#au').value) params.set('user', $('#au').value);
+    if ($('#aa').value) params.set('action', $('#aa').value);
+    const d = await api('/api/records/audit?' + params);
+    $('#apage').textContent = `Page ${d.page} of ${d.pages} (${d.total} rows)`;
+    $('#atable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Before → After</th></tr></thead><tbody>
+      ${d.rows.map(r => `<tr><td>${clock(r.created_at)}</td><td>${esc(r.user_name || '—')}<br><span class="muted small">${esc(r.role || '')}</span></td>
+        <td>${esc(r.action)}</td><td>${esc(r.entity || '')}${r.entity_id != null ? ' #' + r.entity_id : ''}</td>
+        <td><span class="muted small">${esc(JSON.stringify(r.before))}</span> → <span class="small">${esc(JSON.stringify(r.after))}</span></td></tr>`).join('')}</tbody></table>` : '<p class="empty">No audit rows in this range.</p>';
+    $('#acsv').href = '/api/export/audit.csv?' + params;
+  });
+  $('#aload').onclick = () => { page = 1; load(); };
+  $('#aprev').onclick = () => { if (page > 1) { page--; load(); } };
+  $('#anext').onclick = () => { page++; load(); };
+  await Promise.all([loadChain(), load()]);
+}
+
+async function renderRecDayclose(box) {
+  const today = new Date().toLocaleDateString('en-CA');
+  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="gap:8px">
+    <label class="small">Date<input type="date" id="dd" value="${today}" style="width:auto"></label>
+    <button class="btn sm" id="dload">Load</button>
+    <button class="btn sm" id="dprint">Print</button></div></div>
+    <div id="drep"></div>`;
+  const load = safely(async () => {
+    const d = await api('/api/records/dayclose?date=' + $('#dd').value);
+    $('#drep').innerHTML = `<div class="card"><h2>Z-report · ${esc(d.date)}</h2>
+      <div class="kpis"><div class="kpi"><span>Orders</span><strong>${d.orders}</strong></div><div class="kpi"><span>Gross</span><strong>${money(d.gross)}</strong></div>
+        <div class="kpi"><span>Tax</span><strong>${money(d.tax)}</strong></div><div class="kpi"><span>Paid</span><strong>${money(d.paid)}</strong></div>
+        <div class="kpi"><span>Unpaid</span><strong>${money(d.unpaid)}</strong></div><div class="kpi"><span>Cancelled</span><strong>${d.cancelled.count} (${money(d.cancelled.amount)})</strong></div>
+        <div class="kpi"><span>Refunds</span><strong>${d.refunds.count} (${money(d.refunds.amount)})</strong></div></div>
+      <h3>Paid by method</h3>${d.paidByMethod.length ? `<table class="t"><tbody>${d.paidByMethod.map(m => `<tr><td>${esc(m.method)}</td><td class="num">${m.count}</td><td class="num">${money(m.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No payments.</p>'}</div>`;
+  });
+  $('#dload').onclick = load;
+  $('#dprint').onclick = () => window.print();
+  await load();
+}
+
+boot();
   });
 }
 function shell() {
@@ -42,10 +141,10 @@ function shell() {
   root.innerHTML = `<div class="shell"><aside class="side">
       <a class="brandmark" href="/"><i>P</i> Photographicode</a>
       <div class="hname"><strong>${esc(h.name)}</strong>${esc(ROLE[ME.user.role] || ME.user.role)} · ${esc(ME.user.email)}</div>
-      ${NAV.filter(allowed).map(([k, ic, label]) => `<a class="nav" href="#${k}" data-nav="${k}"><span aria-hidden="true">${ic}</span>${label}${k === 'live' ? '<span class="count" id="liveCount" hidden></span>' : ''}</a>`).join('')}
+      ${NAV.filter(allowed).map(([k, ic, label]) => `<a class="nav" href="#${k}" data-nav="${k}">${ic ? `<span aria-hidden="true">${ic}</span>` : ''}${label}${k === 'live' ? '<span class="count" id="liveCount" hidden></span>' : ''}</a>`).join('')}
       <div class="bottom">
-        <a class="nav" href="${esc(h.menuUrl)}" target="_blank" rel="noopener"><span aria-hidden="true">📱</span>Open guest menu</a>
-        <a class="nav" href="${esc(h.url)}" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span>Open website</a>
+        <a class="nav" href="${esc(h.menuUrl)}" target="_blank" rel="noopener">Open guest menu</a>
+        <a class="nav" href="${esc(h.url)}" target="_blank" rel="noopener">Open website</a>
         <a class="nav" href="#" id="logout"><span aria-hidden="true">↩</span>Log out</a>
       </div></aside><main class="main" id="main"></main></div>`;
   $('#logout').onclick = safely(async e => { e.preventDefault(); await api('/api/logout', { method: 'POST' }); location.reload(); });
@@ -62,7 +161,7 @@ function go(v) {
   VIEWS[v](main).then(() => banner && main.insertAdjacentHTML('afterbegin', banner)).catch(e => { main.innerHTML = `<div class="banner red">${esc(e.message)}</div>`; });
 }
 const dlg = $('#dlg');
-const openDlg = (title, html) => { $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>${title}</h2><button class="btn ghost sm" data-x aria-label="Close">✕</button></div>${html}`; dlg.showModal(); };
+const openDlg = (title, html) => { $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>${title}</h2><button class="btn ghost sm" data-x aria-label="Close">Close</button></div>${html}`; dlg.showModal(); };
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); });
 
 // ---------- realtime ----------
@@ -92,7 +191,7 @@ function alertNew(type) {
   beep();
   if (document.hidden) {
     clearInterval(flash); let on = false; const base = document.title;
-    flash = setInterval(() => { document.title = (on = !on) ? `🔔 New ${type}!` : base; }, 900);
+    flash = setInterval(() => { document.title = (on = !on) ? `New ${type}!` : base; }, 900);
     document.addEventListener('visibilitychange', () => { clearInterval(flash); document.title = base; }, { once: true });
   }
 }
@@ -115,9 +214,9 @@ VIEWS.live = async main => {
   if (isChef()) liveMode = 'kitchen';
   main.innerHTML = top(isChef() ? 'Kitchen' : 'Live orders', `
     <label class="check" ${isChef() ? 'hidden' : ''}><span class="switch"><input type="checkbox" id="accepting"><span></span></span> Taking orders</label>
-    <button class="btn sm" id="soundBtn">${sound ? '🔔 Sound on' : '🔕 Sound off'}</button>
-    <button class="btn sm" id="modeBtn" ${isChef() ? 'hidden' : ''}>${liveMode === 'tables' ? '👨‍🍳 Kitchen view' : '🪑 Table view'}</button>`) + '<div id="live"></div>';
-  $('#soundBtn').onclick = e => { sound = !sound; localStorage.setItem('ila:sound', sound ? '1' : '0'); e.target.textContent = sound ? '🔔 Sound on' : '🔕 Sound off'; beep(); };
+    <button class="btn sm" id="soundBtn">${sound ? 'Sound on' : 'Sound off'}</button>
+    <button class="btn sm" id="modeBtn" ${isChef() ? 'hidden' : ''}>${liveMode === 'tables' ? 'Kitchen view' : 'Table view'}</button>`) + '<div id="live"></div>';
+  $('#soundBtn').onclick = e => { sound = !sound; localStorage.setItem('ila:sound', sound ? '1' : '0'); e.target.textContent = sound ? 'Sound on' : 'Sound off'; beep(); };
   $('#modeBtn').onclick = () => { liveMode = liveMode === 'tables' ? 'kitchen' : 'tables'; localStorage.setItem('ila:livemode', liveMode); go('live'); };
   $('#accepting').onchange = safely(async e => { await api('/api/hotel/accepting', { method: 'PUT', body: { accepting: e.target.checked } }); toast(e.target.checked ? 'Guests can order again' : 'Ordering paused for guests'); });
   await renderLive();
@@ -127,7 +226,7 @@ async function renderLive() {
   setCount(d);
   const box = $('#live'); if (!box) return;
   $('#accepting').checked = d.accepting;
-  const reqs = d.requests.length ? `<div class="reqs">${d.requests.map(r => `<div class="req">${{ waiter: '🙋 Waiter', bill: '🧾 Bill', water: '💧 Water' }[r.kind] || r.kind} · ${esc(r.table)} <span class="muted small">${ago(r.created_at)}</span>
+  const reqs = d.requests.length ? `<div class="reqs">${d.requests.map(r => `<div class="req">${{ waiter: 'Waiter', bill: 'Bill', water: 'Water' }[r.kind] || r.kind} · ${esc(r.table)} <span class="muted small">${ago(r.created_at)}</span>
       <button class="btn sm" data-req="${r.id}">Done</button></div>`).join('')}</div>` : '';
   if (liveMode === 'kitchen') {
     const tickets = d.tabs.flatMap(t => t.orders.filter(o => ['placed', 'accepted'].includes(o.status)).map(o => ({ ...o, table: t.table }))).sort((a, b) => a.id - b.id);
@@ -135,9 +234,9 @@ async function renderLive() {
       <h3><span>#${o.no} · ${esc(o.table)}</span><span class="badge ${STATUS[o.status][1]}">${STATUS[o.status][0]}</span></h3>
       <span class="muted small">${clock(o.created_at)} · ${ago(o.created_at)}</span>
       <ul style="margin:0;padding-left:18px">${o.lines.map(l => `<li><strong>${l.qty} ×</strong> ${esc(l.name)}</li>`).join('')}</ul>
-      ${o.note ? `<div class="ord"><span class="note">📝 ${esc(o.note)}</span></div>` : ''}
+      ${o.note ? `<div class="ord"><span class="note">Note: ${esc(o.note)}</span></div>` : ''}
       <button class="btn primary" data-status="${o.id}" data-to="${NEXT[o.status][0]}">${NEXT[o.status][1]}</button></div>`).join('')}</div>`
-      : '<p class="empty">No dishes to cook right now. 👨‍🍳</p>');
+      : '<p class="empty">No dishes to cook right now.</p>');
     return;
   }
   box.innerHTML = reqs + (d.tabs.length ? `<div class="tabs">${d.tabs.map(tabCard).join('')}</div>`
@@ -153,12 +252,12 @@ function tabCard(t) {
         <div class="row"><strong>#${o.no}</strong><span class="muted small">${clock(o.created_at)}</span><span class="badge ${STATUS[o.status][1]}">${STATUS[o.status][0]}</span>
           ${o.paid ? '<span class="badge green">Paid</span>' : ''}<span class="grow"></span><strong>${money(o.total)}</strong></div>
         <ul>${o.lines.map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join('')}</ul>
-        ${o.note ? `<span class="note">📝 ${esc(o.note)}</span>` : ''}
+        ${o.note ? `<span class="note">Note: ${esc(o.note)}</span>` : ''}
         <div class="row">${NEXT[o.status] ? `<button class="btn sm primary" data-status="${o.id}" data-to="${NEXT[o.status][0]}">${NEXT[o.status][1]}</button>` : ''}
           ${o.status === 'awaiting_payment' ? '<span class="muted small">Guest has not paid yet</span>' : ''}
           ${['placed', 'awaiting_payment', 'accepted'].includes(o.status) ? `<button class="btn sm ghost danger" data-status="${o.id}" data-to="cancelled">Cancel</button>` : ''}</div>
       </div>`).join('')}
-      ${claimed.map(p => `<div class="pay"><span>${p.method === 'upi' ? '📱 Guest says they paid <strong>' + money(p.amount) + '</strong> by UPI. Check your UPI app.' : '💵 Guest will pay <strong>' + money(p.amount) + '</strong> at the counter / to the waiter.'}</span>
+      ${claimed.map(p => `<div class="pay"><span>${p.method === 'upi' ? 'Guest says they paid <strong>' + money(p.amount) + '</strong> by UPI. Check your UPI app.' : 'Guest will pay <strong>' + money(p.amount) + '</strong> at the counter / to the waiter.'}</span>
         <div class="row"><button class="btn sm primary" data-pay="${p.id}" data-act="confirm">${p.method === 'upi' ? 'Received' : 'Collected'}</button><button class="btn sm" data-pay="${p.id}" data-act="reject">Not received</button></div></div>`).join('')}
     </div>
     <footer>${unpaid > 0 ? `<span class="small muted">Due ${money(unpaid)}:</span>
@@ -238,8 +337,8 @@ VIEWS.history = async main => {
 let MENU = [];
 VIEWS.menu = async main => {
   main.innerHTML = top('Menu', `<input type="search" id="msearch" placeholder="Find a dish…" style="width:200px">
-    ${isOwner() ? `<button class="btn" id="importBtn">⬆ Import menu</button><a class="btn" href="/p/${esc(ME.hotel.slug)}" target="_blank" rel="noopener">🖨 Paper menu</a>
-      <button class="btn" id="addCat">＋ Category</button><button class="btn primary" id="addItem">＋ Dish</button>` : ''}`) +
+    ${isOwner() ? `<button class="btn" id="importBtn">Import menu</button><a class="btn" href="/p/${esc(ME.hotel.slug)}" target="_blank" rel="noopener">Paper menu</a>
+      <button class="btn" id="addCat">+ Category</button><button class="btn primary" id="addItem">+ Dish</button>` : ''}`) +
     `<p class="muted small">${isOwner() ? 'Drag ⠿ to reorder dishes or move them to another category. Switch off a dish to mark it sold out. Changes show on guests\' phones instantly.' : 'Switch off a dish to mark it sold out.'}</p><div id="mlist"></div>`;
   if (isOwner()) {
     $('#addCat').onclick = safely(async () => { const n = prompt('Category name (e.g. Starters, Biryani, Juices)'); if (!n) return; await api('/api/categories', { body: { name: n } }); await renderMenu(); });
@@ -257,17 +356,17 @@ async function renderMenu() {
       ${own ? `<label class="check small" title="Show this category to guests"><span class="switch"><input type="checkbox" data-catvis="${c.id}" ${c.visible ? 'checked' : ''}><span></span></span></label>
       <button class="iconbtn" data-catmove="${c.id}" data-dir="-1" ${ci ? '' : 'disabled'} aria-label="Move category up">↑</button>
       <button class="iconbtn" data-catmove="${c.id}" data-dir="1" ${ci < MENU.length - 1 ? '' : 'disabled'} aria-label="Move category down">↓</button>
-      <button class="iconbtn" data-catren="${c.id}" aria-label="Rename category">✎</button>
-      <button class="iconbtn" data-catdel="${c.id}" aria-label="Delete category">🗑</button>
-      <button class="btn sm" data-additem="${c.id}">＋ Dish</button>` : ''}</header>
+      <button class="iconbtn" data-catren="${c.id}" aria-label="Rename category">Rename</button>
+      <button class="iconbtn" data-catdel="${c.id}" aria-label="Delete category">Delete</button>
+      <button class="btn sm" data-additem="${c.id}">+ Dish</button>` : ''}</header>
     <div class="ilist" data-list="${c.id}">${c.items.map(i => `<div class="irow ${i.available ? '' : 'off'}" data-id="${i.id}" ${own ? 'draggable="true"' : ''}>
       ${own ? '<span class="handle" aria-hidden="true">⠿</span>' : ''}
       ${i.photo ? `<img src="${esc(i.photo)}" alt="" loading="lazy">` : `<span class="ph">${esc(i.name[0])}</span>`}
-      <div class="nm"><strong><span class="veg${i.veg ? '' : ' non'}"></span>${esc(i.name)}${i.bestseller ? ' <span class="badge amber">★</span>' : ''}</strong><span>${esc(i.description)}</span></div>
+      <div class="nm"><strong><span class="veg${i.veg ? '' : ' non'}"></span>${esc(i.name)}${i.bestseller ? ' <span class="badge amber">Bestseller</span>' : ''}</strong><span>${esc(i.description)}</span></div>
       <strong>${money(i.price)}</strong>
       <label class="switch" title="${i.available ? 'Available' : 'Sold out'}"><input type="checkbox" data-avail="${i.id}" ${i.available ? 'checked' : ''} aria-label="${esc(i.name)} available"><span></span></label>
       ${own ? `<button class="iconbtn" data-imove="${i.id}" data-dir="-1" aria-label="Move up">↑</button><button class="iconbtn" data-imove="${i.id}" data-dir="1" aria-label="Move down">↓</button>
-      <button class="iconbtn" data-iedit="${i.id}" aria-label="Edit">✎</button><button class="iconbtn" data-idel="${i.id}" aria-label="Delete">🗑</button>` : ''}
+      <button class="iconbtn" data-iedit="${i.id}" aria-label="Edit">Edit</button><button class="iconbtn" data-idel="${i.id}" aria-label="Delete">Delete</button>` : ''}
     </div>`).join('') || '<p class="muted small" style="padding:10px 12px;margin:0">No dishes yet. Drag one here or add one.</p>'}</div></section>`).join('')
     : `<div class="empty">Your menu is empty.<br>${own ? 'Start by adding a category, for example "Starters".' : ''}</div>`;
   if (own) enableDrag();
@@ -327,7 +426,7 @@ $('#root').addEventListener('click', safely(async e => {
 // ---------- switch-over: import a menu exported from Petpooja / DotPe / any POS or Excel ----------
 function importDialog() {
   openDlg('Import your menu', `<p class="muted small" style="margin:0">Switching from Petpooja, DotPe, another POS or an Excel sheet? Export the menu there, then <b>copy the cells and paste here</b> (or upload the CSV). We match columns like Item / Category / Price / Description / Veg automatically.</p>
-    <label class="btn sm" style="justify-self:start">📄 Upload CSV<input type="file" accept=".csv,.tsv,.txt" class="sr" id="impFile"></label>
+    <label class="btn sm" style="justify-self:start">Upload CSV<input type="file" accept=".csv,.tsv,.txt" class="sr" id="impFile"></label>
     <textarea id="impText" rows="8" placeholder="Category	Item	Price&#10;Starters	Beef Fry	220&#10;Mains	Fish Curry Meals	180"></textarea>
     <div id="impPrev" class="small muted"></div>
     <button class="btn primary" id="impGo" disabled>Import</button>`);
@@ -354,7 +453,7 @@ function itemDialog(item, catId) {
   let photo = i.photo || '';
   openDlg(item ? 'Edit dish' : 'New dish', `<form id="if" class="grid2" style="grid-template-columns:1fr">
     <div class="photo-pick"><span id="ppv">${photo ? `<img src="${esc(photo)}" alt="">` : '<span class="ph">No photo</span>'}</span>
-      <div class="row"><label class="btn sm">📷 ${photo ? 'Change' : 'Add'} photo<input type="file" accept="image/*" id="pfile" class="sr"></label>
+      <div class="row"><label class="btn sm">${photo ? 'Change' : 'Add'} photo<input type="file" accept="image/*" id="pfile" class="sr"></label>
       <button type="button" class="btn sm ghost" id="prm" ${photo ? '' : 'hidden'}>Remove</button></div></div>
     <label>Dish name<input name="name" required maxlength="120" value="${esc(i.name || '')}"></label>
     <label>Description<textarea name="description" maxlength="500" placeholder="What makes it special, portion size, spice level…">${esc(i.description || '')}</textarea></label>
@@ -382,7 +481,7 @@ function itemDialog(item, catId) {
 // ---------- tables & QR ----------
 VIEWS.tables = async main => {
   const tables = await api('/api/tables');
-  main.innerHTML = top('Tables & QR codes', `<button class="btn primary" id="printQr" ${tables.length ? '' : 'disabled'}>🖨 Print QR cards</button>`) + `
+  main.innerHTML = top('Tables & QR codes', `<button class="btn primary" id="printQr" ${tables.length ? '' : 'disabled'}>Print QR cards</button>`) + `
     ${isOwner() ? `<div class="card"><h2>Add tables</h2><form id="tf" class="row">
       <label>How many<input name="n" type="number" min="1" max="100" value="1" style="width:90px"></label>
       <label>Name prefix<input name="prefix" value="Table " style="width:140px"></label>
@@ -394,7 +493,7 @@ VIEWS.tables = async main => {
       ${isOwner() ? `<input value="${esc(t.label)}" data-tlabel="${t.id}" aria-label="Table name">` : `<strong>${esc(t.label)}</strong>`}
       <span class="code grow small">${esc(t.url)}</span>
       <a class="btn sm" href="${esc(t.url)}" target="_blank" rel="noopener">Open</a>
-      ${isOwner() ? `<button class="iconbtn" data-tdel="${t.id}" aria-label="Delete table">🗑</button>` : ''}</div>`).join('') : '<p class="empty">No tables yet.</p>'}</div>`;
+      ${isOwner() ? `<button class="iconbtn" data-tdel="${t.id}" aria-label="Delete table">Delete</button>` : ''}</div>`).join('') : '<p class="empty">No tables yet.</p>'}</div>`;
   $('#tf')?.addEventListener('submit', safely(async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const labels = Array.from({ length: Math.min(+f.get('n'), 100) }, (_, k) => `${f.get('prefix')}${+f.get('start') + k}`.trim());

@@ -49,8 +49,13 @@ CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY, hotel_id INTEGER NOT
   table_id INTEGER NOT NULL, kind TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, name TEXT, hotel TEXT, phone TEXT, city TEXT, message TEXT,
   status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, hotel_id INTEGER REFERENCES hotels(id) ON DELETE CASCADE,
+  user_id INTEGER, user_name TEXT, role TEXT, action TEXT NOT NULL, entity TEXT, entity_id INTEGER,
+  before TEXT, after TEXT, ip TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  prev_hash TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS orders_hotel ON orders(hotel_id, created_at);
-CREATE INDEX IF NOT EXISTS orders_tab ON orders(tab_id);`);
+CREATE INDEX IF NOT EXISTS orders_tab ON orders(tab_id);
+CREATE INDEX IF NOT EXISTS audit_hotel ON audit(hotel_id, created_at);`);
 
 // ---------- helpers ----------
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -68,6 +73,26 @@ function checkPw(pw, stored) {
 }
 const slugify = s => str(s, 60).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const tx = fn => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+function audit(c, action, entity, entityId = null, before = null, after = null) {
+  const u = c?.user || null;
+  const hotelId = (u && u.hotel_id) ? u.hotel_id : null;
+  const ip = c?.req?.socket?.remoteAddress || null;
+  const userName = u ? (u.name || u.email || null) : null;
+  const role = u ? (u.role || null) : null;
+  const userId = u ? (u.id ?? null) : null;
+  const b = before === null || before === undefined ? null : JSON.stringify(before);
+  const a = after === null || after === undefined ? null : JSON.stringify(after);
+  const createdAt = q("SELECT datetime('now') d").d;
+  const prev = hotelId === null
+    ? q('SELECT hash FROM audit WHERE hotel_id IS NULL ORDER BY id DESC LIMIT 1')
+    : q('SELECT hash FROM audit WHERE hotel_id=? ORDER BY id DESC LIMIT 1', hotelId);
+  const prevHash = prev?.hash || '';
+  const id = q('SELECT COALESCE(MAX(id),0)+1 n FROM audit').n;
+  const payload = [prevHash, id, hotelId ?? '', userId ?? '', userName ?? '', role ?? '', action, entity ?? '', entityId ?? '', b ?? '', a ?? '', ip ?? '', createdAt].join('|');
+  const hash = crypto.createHash('sha256').update(payload).digest('hex');
+  run('INSERT INTO audit(id,hotel_id,user_id,user_name,role,action,entity,entity_id,before,after,ip,created_at,prev_hash,hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    id, hotelId, userId, userName, role, action, entity ?? null, entityId ?? null, b, a, ip, createdAt, prevHash, hash);
+}
 
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(p => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
@@ -286,11 +311,12 @@ on('POST', '/api/public/:slug/request', ({ params, body }) => {
   emit(h.id, null, 'request');
   return { ok: true };
 });
-on('POST', '/api/public/:slug/pay', async ({ params, body }) => {
+on('POST', '/api/public/:slug/pay', async ({ params, body, req }) => {
   const h = liveHotel(params.slug); const s = J(h.settings);
   const { tab, orders, amount } = payable(h, body);
   const ids = JSON.stringify(orders.map(o => o.id));
   const method = body.method;
+  const gctx = { user: { hotel_id: h.id, id: null, name: 'Guest', role: 'guest' }, req };
   if (method === 'razorpay') {
     need(s.rp_key_id && s.rp_key_secret, 400, 'Online payment is not set up for this restaurant');
     const r = await fetch('https://api.razorpay.com/v1/orders', {
@@ -301,6 +327,7 @@ on('POST', '/api/public/:slug/pay', async ({ params, body }) => {
     const d = await r.json().catch(() => ({}));
     need(r.ok && d.id, 502, 'Payment gateway error: ' + (d.error?.description || r.status));
     const p = run("INSERT INTO payments(hotel_id,tab_id,order_ids,amount,method,status,rp_order) VALUES(?,?,?,?,'razorpay','created',?)", h.id, tab.id, ids, amount, d.id);
+    audit(gctx, 'payment.create', 'payment', Number(p.lastInsertRowid), null, { method: 'razorpay', amount, status: 'created' });
     return { paymentId: Number(p.lastInsertRowid), key: s.rp_key_id, rpOrder: d.id, amount, name: h.name };
   }
   need(['upi', 'cash', 'demo'].includes(method), 400, 'Unknown payment method');
@@ -310,13 +337,14 @@ on('POST', '/api/public/:slug/pay', async ({ params, body }) => {
   const p = run('INSERT INTO payments(hotel_id,tab_id,order_ids,amount,method,status) VALUES(?,?,?,?,?,?)', h.id, tab.id, ids, amount, method, method === 'demo' ? 'created' : 'claimed');
   const pay = q('SELECT * FROM payments WHERE id=?', p.lastInsertRowid);
   touch(tab.id);
-  if (method === 'demo') { markPaid(pay); return { ok: true, status: 'paid' }; }
+  audit(gctx, 'payment.create', 'payment', Number(p.lastInsertRowid), null, { method, amount, status: pay.status });
+  if (method === 'demo') { markPaid(pay); audit(gctx, 'payment.confirm', 'payment', pay.id, { status: pay.status }, { status: 'paid' }); return { ok: true, status: 'paid' }; }
   // UPI "I've paid" / pay at counter: kitchen can start; staff confirms the money in the dashboard.
   for (const o of orders) run("UPDATE orders SET status='placed' WHERE id=? AND status='awaiting_payment'", o.id);
   emit(h.id, tab.id, 'payment');
   return { ok: true, status: 'claimed' };
 });
-on('POST', '/api/public/:slug/pay/verify', ({ params, body }) => {
+on('POST', '/api/public/:slug/pay/verify', ({ params, body, req }) => {
   const h = liveHotel(params.slug); const s = J(h.settings);
   const pay = q("SELECT * FROM payments WHERE id=? AND hotel_id=? AND method='razorpay'", +body.paymentId, h.id);
   need(pay, 404, 'Payment not found');
@@ -326,6 +354,8 @@ on('POST', '/api/public/:slug/pay/verify', ({ params, body }) => {
   need(got.length === expected.length && crypto.timingSafeEqual(got, Buffer.from(expected)), 400, 'Payment verification failed');
   run('UPDATE payments SET rp_payment=? WHERE id=?', str(body.razorpay_payment_id, 64), pay.id);
   markPaid(pay);
+  const gctx = { user: { hotel_id: h.id, id: null, name: 'Guest', role: 'guest' }, req };
+  audit(gctx, 'payment.verify', 'payment', pay.id, { status: pay.status }, { status: 'paid' });
   return { ok: true };
 });
 
@@ -336,15 +366,19 @@ on('POST', '/api/login', ({ body, req, res }) => {
   const u = q('SELECT * FROM users WHERE email=?', str(body.email).toLowerCase());
   if (!u || !checkPw(body.password || '', u.pass)) {
     failed.set(ip, { n: (f && Date.now() - f.t < 15 * 6e4 ? f.n : 0) + 1, t: Date.now() });
+    audit({ req }, 'login.failed', 'session', null, null, { email: str(body.email).toLowerCase() });
     throw new HttpError(401, 'Wrong email or password');
   }
   failed.delete(ip);
   startSession(res, u.id);
+  audit({ user: u, req }, 'login', 'session', u.id, null, null);
   return { role: u.role };
 });
-on('POST', '/api/logout', ({ req, res }) => {
-  run('DELETE FROM sessions WHERE token=?', cookies(req).sid || '');
-  res.setHeader('Set-Cookie', 'sid=; Path=/; Max-Age=0');
+on('POST', '/api/logout', (c) => {
+  const u = c.user;
+  run('DELETE FROM sessions WHERE token=?', cookies(c.req).sid || '');
+  c.res.setHeader('Set-Cookie', 'sid=; Path=/; Max-Age=0');
+  if (u) audit(c, 'logout', 'session', u.id, null, null);
   return { ok: true };
 });
 on('GET', '/api/me', ({ user }) => {
@@ -358,6 +392,7 @@ on('PUT', '/api/password', c => {
   const u = q('SELECT * FROM users WHERE id=?', c.user.id);
   need(checkPw(c.body.current || '', u.pass), 400, 'Current password is wrong');
   run('UPDATE users SET pass=? WHERE id=?', hashPw(c.body.next), u.id);
+  audit(c, 'password.change', 'user', u.id, null, null);
   return { ok: true };
 });
 
@@ -369,6 +404,7 @@ on('GET', '/api/hotel', c => {
 });
 on('PUT', '/api/hotel', c => {
   const u = owner(c); const h = hotelById(u.hotel_id); const b = c.body;
+  const before = { name: h.name, domain: h.domain, settings: J(h.settings) };
   if (b.name !== undefined) { need(str(b.name), 400, 'Name required'); run('UPDATE hotels SET name=? WHERE id=?', str(b.name, 120), h.id); }
   if (b.theme) run('UPDATE hotels SET theme=? WHERE id=?', JSON.stringify(b.theme).slice(0, 4000), h.id);
   if (b.profile) run('UPDATE hotels SET profile=? WHERE id=?', JSON.stringify(b.profile).slice(0, 12000), h.id);
@@ -394,12 +430,15 @@ on('PUT', '/api/hotel', c => {
     run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify(s), h.id);
   }
   emit(h.id, null, 'settings');
+  audit(c, 'hotel.update', 'hotel', h.id, before, { name: b.name ?? h.name, domain: b.domain ?? h.domain, settings: b.settings ? 'updated' : before.settings });
   return { ok: true };
 });
 on('PUT', '/api/hotel/accepting', c => { // staff can pause ordering
   const u = staff(c); const h = hotelById(u.hotel_id);
+  const before = { accepting: J(h.settings).accepting !== false };
   run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify({ ...J(h.settings), accepting: !!c.body.accepting }), h.id);
   emit(h.id, null, 'settings');
+  audit(c, 'hotel.accepting', 'hotel', h.id, before, { accepting: !!c.body.accepting });
   return { ok: true };
 });
 on('POST', '/api/upload', c => {
@@ -418,22 +457,30 @@ on('GET', '/api/menu', c => menuOf(staff(c).hotel_id, true));
 on('POST', '/api/categories', c => {
   const u = owner(c); need(str(c.body.name), 400, 'Name required');
   const sort = q('SELECT COALESCE(MAX(sort),0)+1 s FROM categories WHERE hotel_id=?', u.hotel_id).s;
-  return { id: Number(run('INSERT INTO categories(hotel_id,name,sort) VALUES(?,?,?)', u.hotel_id, str(c.body.name, 80), sort).lastInsertRowid) };
+  const r = run('INSERT INTO categories(hotel_id,name,sort) VALUES(?,?,?)', u.hotel_id, str(c.body.name, 80), sort);
+  const id = Number(r.lastInsertRowid);
+  audit(c, 'category.create', 'category', id, null, { name: str(c.body.name, 80) });
+  emit(u.hotel_id, null, 'menu'); return { id };
 });
 on('PUT', '/api/categories/:id', c => {
   const u = owner(c); const b = c.body;
   const cat = q('SELECT * FROM categories WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id); need(cat, 404, 'Not found');
+  const before = { name: cat.name, visible: !!cat.visible };
   run('UPDATE categories SET name=?, visible=? WHERE id=?', str(b.name ?? cat.name, 80) || cat.name, b.visible === undefined ? cat.visible : (b.visible ? 1 : 0), cat.id);
+  audit(c, 'category.update', 'category', cat.id, before, { name: str(b.name ?? cat.name, 80) || cat.name, visible: b.visible === undefined ? !!cat.visible : !!b.visible });
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 on('DELETE', '/api/categories/:id', c => {
   const u = owner(c);
+  const cat = q('SELECT * FROM categories WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run('DELETE FROM categories WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
+  audit(c, 'category.delete', 'category', +c.params.id, cat ? { name: cat.name } : null, null);
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 on('POST', '/api/categories/reorder', c => {
   const u = owner(c);
   tx(() => (c.body.ids || []).forEach((id, i) => run('UPDATE categories SET sort=? WHERE id=? AND hotel_id=?', i, +id, u.hotel_id)));
+  audit(c, 'category.reorder', 'category', null, null, { ids: c.body.ids || [] });
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 function itemFields(u, b) {
@@ -449,28 +496,39 @@ on('POST', '/api/items', c => {
   const u = owner(c); const f = itemFields(u, c.body);
   const sort = q('SELECT COALESCE(MAX(sort),0)+1 s FROM items WHERE category_id=?', f[0]).s;
   const r = run('INSERT INTO items(category_id,name,description,price,photo,veg,available,bestseller,spicy,hotel_id,sort) VALUES(?,?,?,?,?,?,?,?,?,?,?)', ...f, u.hotel_id, sort);
-  emit(u.hotel_id, null, 'menu'); return { id: Number(r.lastInsertRowid) };
+  const id = Number(r.lastInsertRowid);
+  audit(c, 'item.create', 'item', id, null, { name: f[1], price: f[3], available: !!f[6] });
+  emit(u.hotel_id, null, 'menu'); return { id };
 });
 on('PUT', '/api/items/:id', c => {
   const u = owner(c);
+  const old = q('SELECT * FROM items WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   const r = run('UPDATE items SET category_id=?,name=?,description=?,price=?,photo=?,veg=?,available=?,bestseller=?,spicy=? WHERE id=? AND hotel_id=?', ...itemFields(u, c.body), +c.params.id, u.hotel_id);
   need(r.changes, 404, 'Not found');
+  const nf = itemFields(u, c.body);
+  audit(c, 'item.update', 'item', +c.params.id, old ? { name: old.name, price: old.price, available: !!old.available, category_id: old.category_id } : null,
+    { name: nf[1], price: nf[3], available: !!nf[6], category_id: nf[0] });
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 on('PUT', '/api/items/:id/available', c => { // staff can mark sold out during service
   const u = staff(c);
+  const old = q('SELECT available FROM items WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run('UPDATE items SET available=? WHERE id=? AND hotel_id=?', c.body.available ? 1 : 0, +c.params.id, u.hotel_id);
+  audit(c, 'item.availability', 'item', +c.params.id, { available: old ? !!old.available : null }, { available: !!c.body.available });
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 on('DELETE', '/api/items/:id', c => {
   const u = owner(c);
+  const old = q('SELECT name,price FROM items WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run('DELETE FROM items WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
+  audit(c, 'item.delete', 'item', +c.params.id, old ? { name: old.name, price: old.price } : null, null);
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 on('POST', '/api/items/reorder', c => {
   const u = owner(c); const cat = +c.body.category_id;
   need(q('SELECT 1 x FROM categories WHERE id=? AND hotel_id=?', cat, u.hotel_id), 400, 'Bad category');
   tx(() => (c.body.ids || []).forEach((id, i) => run('UPDATE items SET sort=?, category_id=? WHERE id=? AND hotel_id=?', i, cat, +id, u.hotel_id)));
+  audit(c, 'item.reorder', 'item', null, null, { category_id: cat, ids: c.body.ids || [] });
   emit(u.hotel_id, null, 'menu'); return { ok: true };
 });
 
@@ -494,6 +552,7 @@ on('POST', '/api/menu/import', c => {
     }
   });
   emit(u.hotel_id, null, 'menu');
+  audit(c, 'menu.import', 'menu', null, null, { added, skipped, rows: rows.length });
   return { added, skipped };
 });
 // "Your data is yours": owners can leave any time with everything. Cells starting with = + - @ are quoted to block spreadsheet formula injection.
@@ -507,6 +566,19 @@ on('GET', '/api/export/:what', c => {
     const tables = Object.fromEntries(all('SELECT id,label FROM dtables WHERE hotel_id=?', u.hotel_id).map(t => [t.id, t.label]));
     body = csv([['order_no', 'created_utc', 'table', 'items', 'subtotal', 'tax', 'total', 'status', 'paid'],
       ...all('SELECT * FROM orders WHERE hotel_id=? ORDER BY id', u.hotel_id).map(o => [o.no, o.created_at, tables[o.table_id] || '', J(o.lines).map(l => `${l.qty}x ${l.name}`).join('; '), o.subtotal / 100, o.tax / 100, o.total / 100, o.status, o.paid ? 'yes' : 'no'])]);
+  } else if (c.params.what === 'transactions.csv') {
+    const data = transactionsFor(u.hotel_id, { from: c.query.get('from'), to: c.query.get('to'), method: c.query.get('method'), status: c.query.get('status') });
+    body = csv([['id', 'created_utc', 'table', 'orders', 'amount', 'method', 'status'],
+      ...data.rows.map(r => [r.id, r.created_at, r.table || '', r.order_ids.join(';'), (r.amount / 100).toFixed(2), r.method, r.status])]);
+  } else if (c.params.what === 'audit.csv') {
+    const from = c.query.get('from'); const to = c.query.get('to'); const user = c.query.get('user'); const action = c.query.get('action');
+    const { sql: dsql, args: dargs } = dateFilter('created_at', from, to);
+    let where = 'hotel_id=?' + dsql; const args = [u.hotel_id, ...dargs];
+    if (user) { where += ' AND (user_name LIKE ? OR CAST(user_id AS TEXT)=?)'; args.push('%' + user + '%', user); }
+    if (action) { where += ' AND action=?'; args.push(action); }
+    const rows = all(`SELECT * FROM audit WHERE ${where} ORDER BY id DESC`, ...args);
+    body = csv([['id', 'created_utc', 'user', 'role', 'action', 'entity', 'entity_id', 'before', 'after', 'ip'],
+      ...rows.map(r => [r.id, r.created_at, r.user_name || '', r.role || '', r.action, r.entity || '', r.entity_id ?? '', r.before || '', r.after || '', r.ip || ''])]);
   } else throw new HttpError(404, 'Not found');
   c.res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${c.params.what}"` });
   c.res.end('﻿' + body);
@@ -522,16 +594,21 @@ on('POST', '/api/tables', c => {
   const labels = (Array.isArray(c.body.labels) ? c.body.labels : [c.body.label]).map(l => str(l, 30)).filter(Boolean).slice(0, 200);
   need(labels.length, 400, 'Table name required');
   tx(() => labels.forEach(l => run('INSERT INTO dtables(hotel_id,label,token) VALUES(?,?,?)', u.hotel_id, l, rand(9))));
+  audit(c, 'table.create', 'table', null, null, { labels });
   return { ok: true };
 });
 on('PUT', '/api/tables/:id', c => {
   const u = owner(c); need(str(c.body.label), 400, 'Name required');
+  const old = q('SELECT label FROM dtables WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run('UPDATE dtables SET label=? WHERE id=? AND hotel_id=?', str(c.body.label, 30), +c.params.id, u.hotel_id);
+  audit(c, 'table.update', 'table', +c.params.id, old ? { label: old.label } : null, { label: str(c.body.label, 30) });
   return { ok: true };
 });
 on('DELETE', '/api/tables/:id', c => {
   const u = owner(c);
+  const old = q('SELECT label FROM dtables WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run('DELETE FROM dtables WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
+  audit(c, 'table.delete', 'table', +c.params.id, old ? { label: old.label } : null, null);
   return { ok: true };
 });
 
@@ -549,13 +626,14 @@ on('PUT', '/api/orders/:id', c => {
   const u = staff(c); need(STATUSES.includes(c.body.status), 400, 'Bad status');
   const o = q('SELECT * FROM orders WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id); need(o, 404, 'Not found');
   run('UPDATE orders SET status=? WHERE id=?', c.body.status, o.id); touch(o.tab_id);
+  audit(c, 'order.status', 'order', o.id, { status: o.status }, { status: c.body.status });
   emit(u.hotel_id, o.tab_id, 'status'); return { ok: true };
 });
 on('PUT', '/api/payments/:id', c => {
   const u = front(c);
   const p = q("SELECT * FROM payments WHERE id=? AND hotel_id=? AND status IN ('claimed','created')", +c.params.id, u.hotel_id); need(p, 404, 'Not found');
-  if (c.body.action === 'confirm') markPaid(p);
-  else { run("UPDATE payments SET status='rejected' WHERE id=?", p.id); emit(u.hotel_id, p.tab_id, 'payment'); }
+  if (c.body.action === 'confirm') { markPaid(p); audit(c, 'payment.confirm', 'payment', p.id, { status: p.status }, { status: 'paid' }); }
+  else { run("UPDATE payments SET status='rejected' WHERE id=?", p.id); emit(u.hotel_id, p.tab_id, 'payment'); audit(c, 'payment.reject', 'payment', p.id, { status: p.status }, { status: 'rejected' }); }
   return { ok: true };
 });
 on('POST', '/api/tabs/:id/settle', c => { // staff takes payment at the table/counter
@@ -566,13 +644,19 @@ on('POST', '/api/tabs/:id/settle', c => { // staff takes payment at the table/co
   run("UPDATE payments SET status='rejected' WHERE tab_id=? AND status IN ('claimed','created')", tab.id);
   const method = ['cash', 'card', 'upi'].includes(c.body.method) ? c.body.method : 'cash';
   const r = run("INSERT INTO payments(hotel_id,tab_id,order_ids,amount,method,status) VALUES(?,?,?,?,?,'claimed')", u.hotel_id, tab.id, JSON.stringify(orders.map(o => o.id)), orders.reduce((s, o) => s + o.total, 0), method);
-  markPaid(q('SELECT * FROM payments WHERE id=?', r.lastInsertRowid));
+  const pay = q('SELECT * FROM payments WHERE id=?', r.lastInsertRowid);
+  const before = { status: 'open', paid: tabView(q('SELECT * FROM tabs WHERE id=?', tab.id)).paid, total: tabView(q('SELECT * FROM tabs WHERE id=?', tab.id)).total };
+  markPaid(pay);
+  const afterTab = q('SELECT * FROM tabs WHERE id=?', tab.id);
+  audit(c, 'tab.settle', 'tab', tab.id, before, { status: afterTab.status, paid: afterTab.status === 'closed' ? 'all' : 'partial', method });
   return { ok: true };
 });
 on('POST', '/api/tabs/:id/close', c => {
   const u = front(c);
+  const tab = q('SELECT * FROM tabs WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run("UPDATE tabs SET status='closed', closed_at=datetime('now') WHERE id=? AND hotel_id=?", +c.params.id, u.hotel_id);
   run("UPDATE requests SET done=1 WHERE hotel_id=? AND table_id=(SELECT table_id FROM tabs WHERE id=?)", u.hotel_id, +c.params.id);
+  audit(c, 'tab.close', 'tab', +c.params.id, tab ? { status: tab.status } : null, { status: 'closed' });
   emit(u.hotel_id, +c.params.id, 'closed'); return { ok: true };
 });
 on('PUT', '/api/requests/:id', c => {
@@ -601,6 +685,112 @@ on('GET', '/api/reports', c => {
   const hours = all(`SELECT strftime('%H',created_at,'localtime') hr, COUNT(*) n FROM orders WHERE ${where} GROUP BY hr ORDER BY hr`, h, since);
   return { days, ...sum, daily, top: Object.values(items).sort((a, b) => b.qty - a.qty).slice(0, 15), methods, hours };
 });
+// ---------- records (owner-only auditing) ----------
+function dateFilter(col, from, to) {
+  const f = /^\d{4}-\d{2}-\d{2}$/.test(from || '') ? from : null;
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(to || '') ? to : null;
+  let sql = '';
+  const args = [];
+  if (f) { sql += ` AND date(${col},'localtime')>=?`; args.push(f); }
+  if (t) { sql += ` AND date(${col},'localtime')<=?`; args.push(t); }
+  return { sql, args };
+}
+function transactionsFor(hotelId, qparams) {
+  const { sql: dsql, args: dargs } = dateFilter('p.created_at', qparams.from, qparams.to);
+  let sql = `SELECT p.*, t.table_id, tb.label AS table_label FROM payments p
+    LEFT JOIN tabs t ON t.id=p.tab_id
+    LEFT JOIN dtables tb ON tb.id=t.table_id
+    WHERE p.hotel_id=? ${dsql}`;
+  const args = [hotelId, ...dargs];
+  if (qparams.method) { sql += ' AND p.method=?'; args.push(qparams.method); }
+  if (qparams.status) { sql += ' AND p.status=?'; args.push(qparams.status); }
+  sql += ' ORDER BY p.id DESC';
+  const rows = all(sql, ...args).map(p => {
+    const ids = J(p.order_ids);
+    const orders = ids.length ? all(`SELECT id,no,total,status,created_at FROM orders WHERE id IN (${ids.map(() => '?').join(',')}) AND hotel_id=?`, ...ids, hotelId) : [];
+    return { id: p.id, hotel_id: p.hotel_id, tab_id: p.tab_id, table_id: p.table_id, table: p.table_label || null,
+      order_ids: ids, orders, amount: p.amount, method: p.method, status: p.status, rp_order: p.rp_order, rp_payment: p.rp_payment, created_at: p.created_at };
+  });
+  const byMethod = {};
+  const byStatus = {};
+  for (const r of rows) {
+    byMethod[r.method] = byMethod[r.method] || { method: r.method, count: 0, amount: 0 };
+    byMethod[r.method].count++; byMethod[r.method].amount += r.amount;
+    byStatus[r.status] = byStatus[r.status] || { status: r.status, count: 0, amount: 0 };
+    byStatus[r.status].count++; byStatus[r.status].amount += r.amount;
+  }
+  return {
+    transactions: rows, payments: rows, rows,
+    totals: { count: rows.length, amount: rows.reduce((s, r) => s + r.amount, 0),
+      byMethod: Object.values(byMethod), byStatus: Object.values(byStatus) },
+  };
+}
+on('GET', '/api/records/transactions', c => {
+  const u = owner(c);
+  return transactionsFor(u.hotel_id, { from: c.query.get('from'), to: c.query.get('to'), method: c.query.get('method'), status: c.query.get('status') });
+});
+on('GET', '/api/records/audit', c => {
+  const u = owner(c);
+  const from = c.query.get('from'); const to = c.query.get('to'); const user = c.query.get('user'); const action = c.query.get('action');
+  const limit = Math.min(Math.max(+c.query.get('limit') || 50, 1), 200);
+  const page = Math.max(+c.query.get('page') || 1, 1);
+  const offset = c.query.get('offset') !== null ? Math.max(+c.query.get('offset') || 0, 0) : (page - 1) * limit;
+  const { sql: dsql, args: dargs } = dateFilter('created_at', from, to);
+  let where = 'hotel_id=?' + dsql;
+  const args = [u.hotel_id, ...dargs];
+  if (user) { where += ' AND (user_name LIKE ? OR CAST(user_id AS TEXT)=?)'; args.push('%' + user + '%', user); }
+  if (action) { where += ' AND action=?'; args.push(action); }
+  const total = q(`SELECT COUNT(*) n FROM audit WHERE ${where}`, ...args).n;
+  const rows = all(`SELECT * FROM audit WHERE ${where} ORDER BY id DESC LIMIT ? OFFSET ?`, ...args, limit, offset).map(r => ({
+    id: r.id, hotel_id: r.hotel_id, user_id: r.user_id, user_name: r.user_name, role: r.role, action: r.action,
+    entity: r.entity, entity_id: r.entity_id, before: r.before ? safeJson(r.before) : null, after: r.after ? safeJson(r.after) : null,
+    ip: r.ip, created_at: r.created_at, prev_hash: r.prev_hash, hash: r.hash,
+  }));
+  return { rows, audit: rows, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), offset };
+});
+function safeJson(s) { try { return JSON.parse(s); } catch { return s; } }
+on('GET', '/api/records/verify', c => {
+  const u = owner(c);
+  const rows = all('SELECT * FROM audit WHERE hotel_id=? ORDER BY id ASC', u.hotel_id);
+  let prev = '';
+  for (const r of rows) {
+    if (r.prev_hash !== prev) return { ok: false, valid: false, brokenId: r.id };
+    const b = r.before; const a = r.after;
+    const payload = [r.prev_hash, r.id, r.hotel_id ?? '', r.user_id ?? '', r.user_name ?? '', r.role ?? '', r.action, r.entity ?? '', r.entity_id ?? '', b ?? '', a ?? '', r.ip ?? '', r.created_at].join('|');
+    const hash = crypto.createHash('sha256').update(payload).digest('hex');
+    if (hash !== r.hash) return { ok: false, valid: false, brokenId: r.id };
+    prev = r.hash;
+  }
+  return { ok: true, valid: true };
+});
+on('GET', '/api/records/dayclose', c => {
+  const u = owner(c); const h = u.hotel_id;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(c.query.get('date') || '') ? c.query.get('date') : null;
+  const d = date || q("SELECT date('now','localtime') d").d;
+  const orders = all(`SELECT * FROM orders WHERE hotel_id=? AND date(created_at,'localtime')=? ORDER BY id`, h, d);
+  const live = orders.filter(o => o.status !== 'cancelled');
+  const cancelled = orders.filter(o => o.status === 'cancelled');
+  const gross = live.reduce((s, o) => s + o.total, 0);
+  const tax = live.reduce((s, o) => s + o.tax, 0);
+  const unpaid = live.filter(o => !o.paid).reduce((s, o) => s + o.total, 0);
+  const payments = all(`SELECT method,status,amount FROM payments WHERE hotel_id=? AND date(created_at,'localtime')=?`, h, d);
+  const paidByMethod = {};
+  for (const p of payments.filter(p => p.status === 'paid')) {
+    paidByMethod[p.method] = paidByMethod[p.method] || { method: p.method, count: 0, amount: 0 };
+    paidByMethod[p.method].count++; paidByMethod[p.method].amount += p.amount;
+  }
+  const refunds = payments.filter(p => p.status === 'rejected');
+  return {
+    date: d,
+    orders: orders.length,
+    gross, tax,
+    paid: live.filter(o => o.paid).reduce((s, o) => s + o.total, 0),
+    unpaid, cancelled: { count: cancelled.length, amount: cancelled.reduce((s, o) => s + o.total, 0) },
+    refunds: { count: refunds.length, amount: refunds.reduce((s, p) => s + p.amount, 0) },
+    paidByMethod: Object.values(paidByMethod),
+    ordersByStatus: orders.reduce((acc, o) => { acc[o.status] = (acc[o.status] || 0) + 1; return acc; }, {}),
+  };
+});
 on('GET', '/api/staff', c => all('SELECT id,email,name,role FROM users WHERE hotel_id=? ORDER BY id', owner(c).hotel_id));
 on('POST', '/api/staff', c => {
   const u = owner(c); const email = str(c.body.email, 120).toLowerCase();
@@ -609,11 +799,14 @@ on('POST', '/api/staff', c => {
   need(!q('SELECT 1 x FROM users WHERE email=?', email), 409, 'Email already in use');
   const role = c.body.role === 'kitchen' ? 'kitchen' : 'staff'; // staff = waiter/cashier, kitchen = chef screen
   run('INSERT INTO users(hotel_id,email,name,pass,role) VALUES(?,?,?,?,?)', u.hotel_id, email, str(c.body.name, 80), hashPw(c.body.password), role);
+  audit(c, 'staff.add', 'user', null, null, { email, role, name: str(c.body.name, 80) });
   return { ok: true };
 });
 on('DELETE', '/api/staff/:id', c => {
   const u = owner(c);
+  const old = q('SELECT email,role,name FROM users WHERE id=? AND hotel_id=?', +c.params.id, u.hotel_id);
   run("DELETE FROM users WHERE id=? AND hotel_id=? AND role IN ('staff','kitchen')", +c.params.id, u.hotel_id);
+  audit(c, 'staff.remove', 'user', +c.params.id, old ? { email: old.email, role: old.role, name: old.name } : null, null);
   return { ok: true };
 });
 
@@ -735,7 +928,10 @@ function pages(req, res, url) {
   }
   if (p === '/field' || p === '/field/') return sendPage(res, 'field.html');
   if (p.startsWith('/field/')) return sendStatic(res, path.join(ROOT, '.pages', 'field'), p.slice(7)) || notFound(res);
-  if (p === '/paper') return sendPage(res, 'paper.html');
+  if (p === '/paper') {
+    const demo = q("SELECT * FROM hotels WHERE slug='kayal-kitchen'");
+    return demo ? sendPage(res, 'paper.html', demo) : notFound(res);
+  }
   const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html' }[p];
   if (fixed) return sendPage(res, fixed);
   notFound(res);

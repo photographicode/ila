@@ -90,6 +90,20 @@ test('kitchen login can cook but not touch bills; bill page renders', async () =
   assert.match(await page.text(), /Save as PDF/);
 });
 
+test('documented short links resolve with useful content', async () => {
+  const field = await fetch(`${BASE}/field`);
+  assert.equal(field.status, 200);
+  assert.match(await field.text(), /<title>Field app · Photographicode<\/title>/);
+  const cafes = await fetch(`${BASE}/field/cafes.json`);
+  assert.equal(cafes.status, 200);
+  assert.ok(Array.isArray(await cafes.json()));
+  const paper = await fetch(`${BASE}/paper`);
+  assert.equal(paper.status, 200);
+  const html = await paper.text();
+  assert.doesNotMatch(html, /\{\{SLUG\}\}/);
+  assert.match(html, /<meta name="hotel" content="kayal-kitchen">/);
+});
+
 test('switch-over: parse a POS export, import it, export CSV, waiter tablet order', async () => {
   const { parseTable } = await import('../public/assets/ui.js');
   const pasted = 'Item Name\tCategory\tPrice\tVeg/Non-Veg\nPorotta\tBreads\t20\tveg\n"Chilli, Chicken"\tChinese\t₹180\tnon-veg\n\tBlank\t\t\n';
