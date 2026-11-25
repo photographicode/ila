@@ -34,108 +34,7 @@ function loginView() {
     e.preventDefault();
     const f = new FormData(e.target);
     await api('/api/login', { body: { email: f.get('email'), password: f.get('password') } });
-// ---------- records (auditing) ----------
-// Prices are stored in paise: show them as rupees so owners read the audit trail as they read bills.
-const fmtAudit = v => typeof v !== 'object' ? String(v) : Object.entries(v).map(([k, x]) => `${k}: ${k === 'price' || k === 'amount' || k === 'total' ? money(x) : typeof x === 'object' ? JSON.stringify(x) : x}`).join(', ');
-let REC_TAB = 'transactions';
-VIEWS.records = async main => {
-  main.innerHTML = top('Records', '') + `<div class="row" style="margin-bottom:12px;gap:8px">
-    <button class="btn ${REC_TAB === 'transactions' ? 'primary' : ''}" data-rtab="transactions">Transactions</button>
-    <button class="btn ${REC_TAB === 'audit' ? 'primary' : ''}" data-rtab="audit">Audit trail</button>
-    <button class="btn ${REC_TAB === 'dayclose' ? 'primary' : ''}" data-rtab="dayclose">Day close</button></div>
-    <div id="rec"></div>`;
-  $$('[data-rtab]').forEach(b => b.onclick = () => { REC_TAB = b.dataset.rtab; go('records'); });
-  const box = $('#rec');
-  if (REC_TAB === 'transactions') await renderRecTransactions(box);
-  else if (REC_TAB === 'audit') await renderRecAudit(box);
-  else await renderRecDayclose(box);
-};
-
-async function renderRecTransactions(box) {
-  const today = new Date().toLocaleDateString('en-CA');
-  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px">
-    <label class="small">From<input type="date" id="rf" value="${today}" style="width:auto"></label>
-    <label class="small">To<input type="date" id="rt" value="${today}" style="width:auto"></label>
-    <label class="small">Method<select id="rm" style="width:auto"><option value="">All</option><option>cash</option><option>card</option><option>upi</option><option>demo</option><option>razorpay</option></select></label>
-    <label class="small">Status<select id="rs" style="width:auto"><option value="">All</option><option>paid</option><option>claimed</option><option>created</option><option>rejected</option></select></label>
-    <button class="btn sm" id="rload">Apply</button>
-    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">⬇ CSV</a></div></div>
-    <div id="rtotals"></div><div class="card scroll" id="rtable"></div>`;
-  const load = safely(async () => {
-    const params = new URLSearchParams({ from: $('#rf').value, to: $('#rt').value });
-    if ($('#rm').value) params.set('method', $('#rm').value);
-    if ($('#rs').value) params.set('status', $('#rs').value);
-    const d = await api('/api/records/transactions?' + params);
-    $('#rtotals').innerHTML = `<div class="kpis"><div class="kpi"><span>Transactions</span><strong>${d.totals.count}</strong></div>
-      <div class="kpi"><span>Total</span><strong>${money(d.totals.amount)}</strong></div>
-      ${d.totals.byMethod.map(m => `<div class="kpi"><span>${esc(m.method)}</span><strong>${money(m.amount)} <span class="muted small">(${m.count})</span></strong></div>`).join('')}</div>`;
-    $('#rtable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>ID</th><th>Time</th><th>Table</th><th>Orders</th><th>Method</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
-      ${d.rows.map(r => `<tr><td>${r.id}</td><td>${clock(r.created_at)}</td><td>${esc(r.table || '—')}</td><td>${r.order_ids.join(', ')}</td><td>${esc(r.method)}</td><td>${esc(r.status)}</td><td class="num">${money(r.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No transactions in this range.</p>';
-    $('#rcsv').href = '/api/export/transactions.csv?' + params;
-  });
-  $('#rload').onclick = load; await load();
-}
-
-async function renderRecAudit(box) {
-  const today = new Date().toLocaleDateString('en-CA');
-  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px">
-    <label class="small">From<input type="date" id="af" value="" style="width:auto"></label>
-    <label class="small">To<input type="date" id="at" value="" style="width:auto"></label>
-    <label class="small">User<input type="text" id="au" placeholder="name or id" style="width:140px"></label>
-    <label class="small">Action<input type="text" id="aa" placeholder="item.update" style="width:140px"></label>
-    <button class="btn sm" id="aload">Apply</button>
-    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">⬇ CSV</a></div></div>
-    <div id="achain" class="card" style="margin-bottom:12px">Checking chain…</div>
-    <div class="card scroll" id="atable"></div>
-    <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" id="aprev">← Prev</button><span class="muted small" id="apage"></span><button class="btn sm" id="anext">Next →</button></div>`;
-  let page = 1;
-  const loadChain = safely(async () => {
-    const v = await api('/api/records/verify');
-    $('#achain').innerHTML = v.ok ? '<span class="badge green">Chain verified</span> <span class="muted small">Every audit row is intact.</span>'
-      : '<span class="badge red">Chain broken</span> <span class="muted small">First broken row id: ' + esc(v.brokenId) + '</span>';
-  });
-  const load = safely(async () => {
-    const params = new URLSearchParams({ page: String(page), limit: '50' });
-    if ($('#af').value) params.set('from', $('#af').value);
-    if ($('#at').value) params.set('to', $('#at').value);
-    if ($('#au').value) params.set('user', $('#au').value);
-    if ($('#aa').value) params.set('action', $('#aa').value);
-    const d = await api('/api/records/audit?' + params);
-    $('#apage').textContent = `Page ${d.page} of ${d.pages} (${d.total} rows)`;
-    $('#atable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Before → After</th></tr></thead><tbody>
-      ${d.rows.map(r => `<tr><td>${clock(r.created_at)}</td><td>${esc(r.user_name || '—')}<br><span class="muted small">${esc(r.role || '')}</span></td>
-        <td>${esc(r.action)}</td><td>${esc(r.entity || '')}${r.entity_id != null ? ' #' + r.entity_id : ''}</td>
-        <td>${r.before == null && r.after == null ? '<span class="muted small">—</span>' : `<span class="muted small">${r.before == null ? 'new' : esc(fmtAudit(r.before))}</span> → <span class="small">${r.after == null ? 'removed' : esc(fmtAudit(r.after))}</span>`}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No audit rows in this range.</p>';
-    $('#acsv').href = '/api/export/audit.csv?' + params;
-  });
-  $('#aload').onclick = () => { page = 1; load(); };
-  $('#aprev').onclick = () => { if (page > 1) { page--; load(); } };
-  $('#anext').onclick = () => { page++; load(); };
-  await Promise.all([loadChain(), load()]);
-}
-
-async function renderRecDayclose(box) {
-  const today = new Date().toLocaleDateString('en-CA');
-  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="gap:8px">
-    <label class="small">Date<input type="date" id="dd" value="${today}" style="width:auto"></label>
-    <button class="btn sm" id="dload">Load</button>
-    <button class="btn sm" id="dprint">Print</button></div></div>
-    <div id="drep"></div>`;
-  const load = safely(async () => {
-    const d = await api('/api/records/dayclose?date=' + $('#dd').value);
-    $('#drep').innerHTML = `<div class="card"><h2>Z-report · ${esc(d.date)}</h2>
-      <div class="kpis"><div class="kpi"><span>Orders</span><strong>${d.orders}</strong></div><div class="kpi"><span>Gross</span><strong>${money(d.gross)}</strong></div>
-        <div class="kpi"><span>Tax</span><strong>${money(d.tax)}</strong></div><div class="kpi"><span>Paid</span><strong>${money(d.paid)}</strong></div>
-        <div class="kpi"><span>Unpaid</span><strong>${money(d.unpaid)}</strong></div><div class="kpi"><span>Cancelled</span><strong>${d.cancelled.count} (${money(d.cancelled.amount)})</strong></div>
-        <div class="kpi"><span>Refunds</span><strong>${d.refunds.count} (${money(d.refunds.amount)})</strong></div></div>
-      <h3>Paid by method</h3>${d.paidByMethod.length ? `<table class="t"><tbody>${d.paidByMethod.map(m => `<tr><td>${esc(m.method)}</td><td class="num">${m.count}</td><td class="num">${money(m.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No payments.</p>'}</div>`;
-  });
-  $('#dload').onclick = load;
-  $('#dprint').onclick = () => window.print();
-  await load();
-}
-
-boot();
+    boot();
   });
 }
 function shell() {
@@ -673,5 +572,106 @@ VIEWS.account = async main => {
   $$('[data-sdel]').forEach(b => b.onclick = safely(async () => { if (!confirm('Remove this staff login?')) return; await api(`/api/staff/${b.dataset.sdel}`, { method: 'DELETE' }); go('account'); }));
   $('#cpf').onsubmit = safely(async e => { e.preventDefault(); await api('/api/password', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) }); toast('Password changed'); e.target.reset(); });
 };
+
+// ---------- records (auditing) ----------
+// Prices are stored in paise: show them as rupees so owners read the audit trail as they read bills.
+const fmtAudit = v => typeof v !== 'object' ? String(v) : Object.entries(v).map(([k, x]) => `${k}: ${k === 'price' || k === 'amount' || k === 'total' ? money(x) : typeof x === 'object' ? JSON.stringify(x) : x}`).join(', ');
+let REC_TAB = 'transactions';
+VIEWS.records = async main => {
+  main.innerHTML = top('Records', '') + `<div class="row" style="margin-bottom:12px;gap:8px">
+    <button class="btn ${REC_TAB === 'transactions' ? 'primary' : ''}" data-rtab="transactions">Transactions</button>
+    <button class="btn ${REC_TAB === 'audit' ? 'primary' : ''}" data-rtab="audit">Audit trail</button>
+    <button class="btn ${REC_TAB === 'dayclose' ? 'primary' : ''}" data-rtab="dayclose">Day close</button></div>
+    <div id="rec"></div>`;
+  $$('[data-rtab]').forEach(b => b.onclick = () => { REC_TAB = b.dataset.rtab; go('records'); });
+  const box = $('#rec');
+  if (REC_TAB === 'transactions') await renderRecTransactions(box);
+  else if (REC_TAB === 'audit') await renderRecAudit(box);
+  else await renderRecDayclose(box);
+};
+
+async function renderRecTransactions(box) {
+  const today = new Date().toLocaleDateString('en-CA');
+  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px">
+    <label class="small">From<input type="date" id="rf" value="${today}" style="width:auto"></label>
+    <label class="small">To<input type="date" id="rt" value="${today}" style="width:auto"></label>
+    <label class="small">Method<select id="rm" style="width:auto"><option value="">All</option><option>cash</option><option>card</option><option>upi</option><option>demo</option><option>razorpay</option></select></label>
+    <label class="small">Status<select id="rs" style="width:auto"><option value="">All</option><option>paid</option><option>claimed</option><option>created</option><option>rejected</option></select></label>
+    <button class="btn sm" id="rload">Apply</button>
+    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">⬇ CSV</a></div></div>
+    <div id="rtotals"></div><div class="card scroll" id="rtable"></div>`;
+  const load = safely(async () => {
+    const params = new URLSearchParams({ from: $('#rf').value, to: $('#rt').value });
+    if ($('#rm').value) params.set('method', $('#rm').value);
+    if ($('#rs').value) params.set('status', $('#rs').value);
+    const d = await api('/api/records/transactions?' + params);
+    $('#rtotals').innerHTML = `<div class="kpis"><div class="kpi"><span>Transactions</span><strong>${d.totals.count}</strong></div>
+      <div class="kpi"><span>Total</span><strong>${money(d.totals.amount)}</strong></div>
+      ${d.totals.byMethod.map(m => `<div class="kpi"><span>${esc(m.method)}</span><strong>${money(m.amount)} <span class="muted small">(${m.count})</span></strong></div>`).join('')}</div>`;
+    $('#rtable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>ID</th><th>Time</th><th>Table</th><th>Orders</th><th>Method</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
+      ${d.rows.map(r => `<tr><td>${r.id}</td><td>${clock(r.created_at)}</td><td>${esc(r.table || '—')}</td><td>${r.order_ids.join(', ')}</td><td>${esc(r.method)}</td><td>${esc(r.status)}</td><td class="num">${money(r.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No transactions in this range.</p>';
+    $('#rcsv').href = '/api/export/transactions.csv?' + params;
+  });
+  $('#rload').onclick = load; await load();
+}
+
+async function renderRecAudit(box) {
+  const today = new Date().toLocaleDateString('en-CA');
+  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px">
+    <label class="small">From<input type="date" id="af" value="" style="width:auto"></label>
+    <label class="small">To<input type="date" id="at" value="" style="width:auto"></label>
+    <label class="small">User<input type="text" id="au" placeholder="name or id" style="width:140px"></label>
+    <label class="small">Action<input type="text" id="aa" placeholder="item.update" style="width:140px"></label>
+    <button class="btn sm" id="aload">Apply</button>
+    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">⬇ CSV</a></div></div>
+    <div id="achain" class="card" style="margin-bottom:12px">Checking chain…</div>
+    <div class="card scroll" id="atable"></div>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" id="aprev">← Prev</button><span class="muted small" id="apage"></span><button class="btn sm" id="anext">Next →</button></div>`;
+  let page = 1;
+  const loadChain = safely(async () => {
+    const v = await api('/api/records/verify');
+    $('#achain').innerHTML = v.ok ? '<span class="badge green">Chain verified</span> <span class="muted small">Every audit row is intact.</span>'
+      : '<span class="badge red">Chain broken</span> <span class="muted small">First broken row id: ' + esc(v.brokenId) + '</span>';
+  });
+  const load = safely(async () => {
+    const params = new URLSearchParams({ page: String(page), limit: '50' });
+    if ($('#af').value) params.set('from', $('#af').value);
+    if ($('#at').value) params.set('to', $('#at').value);
+    if ($('#au').value) params.set('user', $('#au').value);
+    if ($('#aa').value) params.set('action', $('#aa').value);
+    const d = await api('/api/records/audit?' + params);
+    $('#apage').textContent = `Page ${d.page} of ${d.pages} (${d.total} rows)`;
+    $('#atable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Before → After</th></tr></thead><tbody>
+      ${d.rows.map(r => `<tr><td>${clock(r.created_at)}</td><td>${esc(r.user_name || '—')}<br><span class="muted small">${esc(r.role || '')}</span></td>
+        <td>${esc(r.action)}</td><td>${esc(r.entity || '')}${r.entity_id != null ? ' #' + r.entity_id : ''}</td>
+        <td>${r.before == null && r.after == null ? '<span class="muted small">—</span>' : `<span class="muted small">${r.before == null ? 'new' : esc(fmtAudit(r.before))}</span> → <span class="small">${r.after == null ? 'removed' : esc(fmtAudit(r.after))}</span>`}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No audit rows in this range.</p>';
+    $('#acsv').href = '/api/export/audit.csv?' + params;
+  });
+  $('#aload').onclick = () => { page = 1; load(); };
+  $('#aprev').onclick = () => { if (page > 1) { page--; load(); } };
+  $('#anext').onclick = () => { page++; load(); };
+  await Promise.all([loadChain(), load()]);
+}
+
+async function renderRecDayclose(box) {
+  const today = new Date().toLocaleDateString('en-CA');
+  box.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="gap:8px">
+    <label class="small">Date<input type="date" id="dd" value="${today}" style="width:auto"></label>
+    <button class="btn sm" id="dload">Load</button>
+    <button class="btn sm" id="dprint">Print</button></div></div>
+    <div id="drep"></div>`;
+  const load = safely(async () => {
+    const d = await api('/api/records/dayclose?date=' + $('#dd').value);
+    $('#drep').innerHTML = `<div class="card"><h2>Z-report · ${esc(d.date)}</h2>
+      <div class="kpis"><div class="kpi"><span>Orders</span><strong>${d.orders}</strong></div><div class="kpi"><span>Gross</span><strong>${money(d.gross)}</strong></div>
+        <div class="kpi"><span>Tax</span><strong>${money(d.tax)}</strong></div><div class="kpi"><span>Paid</span><strong>${money(d.paid)}</strong></div>
+        <div class="kpi"><span>Unpaid</span><strong>${money(d.unpaid)}</strong></div><div class="kpi"><span>Cancelled</span><strong>${d.cancelled.count} (${money(d.cancelled.amount)})</strong></div>
+        <div class="kpi"><span>Refunds</span><strong>${d.refunds.count} (${money(d.refunds.amount)})</strong></div></div>
+      <h3>Paid by method</h3>${d.paidByMethod.length ? `<table class="t"><tbody>${d.paidByMethod.map(m => `<tr><td>${esc(m.method)}</td><td class="num">${m.count}</td><td class="num">${money(m.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No payments.</p>'}</div>`;
+  });
+  $('#dload').onclick = load;
+  $('#dprint').onclick = () => window.print();
+  await load();
+}
 
 boot();
