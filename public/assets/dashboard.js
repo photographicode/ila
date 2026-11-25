@@ -8,7 +8,7 @@ let es = null, sound = localStorage.getItem('ila:sound') === '1', liveData = nul
 const NAV = [
   ['live', '', 'Live orders'], ['take', '', 'Take order'], ['history', '', 'Order history'], ['menu', '', 'Menu'], ['tables', '', 'Tables & QR'],
   ['look', '', 'Appearance', 1], ['website', '', 'Website', 1], ['payments', '', 'Payments & settings', 1],
-  ['reports', '', 'Sales reports', 1], ['account', '', 'Staff & account'],
+  ['reports', '', 'Sales reports', 1], ['records', '', 'Records & audit', 1], ['account', '', 'Staff & account'],
 ];
 const isOwner = () => ME.user.role === 'owner';
 const isChef = () => ME.user.role === 'kitchen';
@@ -35,6 +35,8 @@ function loginView() {
     const f = new FormData(e.target);
     await api('/api/login', { body: { email: f.get('email'), password: f.get('password') } });
 // ---------- records (auditing) ----------
+// Prices are stored in paise: show them as rupees so owners read the audit trail as they read bills.
+const fmtAudit = v => typeof v !== 'object' ? String(v) : Object.entries(v).map(([k, x]) => `${k}: ${k === 'price' || k === 'amount' || k === 'total' ? money(x) : typeof x === 'object' ? JSON.stringify(x) : x}`).join(', ');
 let REC_TAB = 'transactions';
 VIEWS.records = async main => {
   main.innerHTML = top('Records', '') + `<div class="row" style="margin-bottom:12px;gap:8px">
@@ -103,7 +105,7 @@ async function renderRecAudit(box) {
     $('#atable').innerHTML = d.rows.length ? `<table class="t"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Before → After</th></tr></thead><tbody>
       ${d.rows.map(r => `<tr><td>${clock(r.created_at)}</td><td>${esc(r.user_name || '—')}<br><span class="muted small">${esc(r.role || '')}</span></td>
         <td>${esc(r.action)}</td><td>${esc(r.entity || '')}${r.entity_id != null ? ' #' + r.entity_id : ''}</td>
-        <td><span class="muted small">${esc(JSON.stringify(r.before))}</span> → <span class="small">${esc(JSON.stringify(r.after))}</span></td></tr>`).join('')}</tbody></table>` : '<p class="empty">No audit rows in this range.</p>';
+        <td>${r.before == null && r.after == null ? '<span class="muted small">—</span>' : `<span class="muted small">${r.before == null ? 'new' : esc(fmtAudit(r.before))}</span> → <span class="small">${r.after == null ? 'removed' : esc(fmtAudit(r.after))}</span>`}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No audit rows in this range.</p>';
     $('#acsv').href = '/api/export/audit.csv?' + params;
   });
   $('#aload').onclick = () => { page = 1; load(); };
