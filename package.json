@@ -1,0 +1,15 @@
+﻿{
+  "name": "ila-menu",
+  "version": "1.0.0",
+  "description": "QR menu and table ordering SaaS for restaurants",
+  "main": "server.mjs",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

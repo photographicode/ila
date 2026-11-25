@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photographicode: Final Plan · QR Menu & Table Ordering for Kerala Restaurants</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  :root { --bg: #e7ebef; --hi: #ffffff; --lo: #b9c2cb; --text: #1d2730; --muted: #5a6875; --brand: #1f6f4a; --accent: #e08a1e; --red: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13.5px/1.45 'Segoe UI', Inter, system-ui, sans-serif; color: var(--text); background: #c9d0d6; }
+  .s { width: 297mm; height: 210mm; padding: 13mm 15mm 11mm; background: var(--bg); position: relative; overflow: hidden; page-break-after: always; margin: 0 auto 8mm; }
+  @media print { body { background: none; } .s { margin: 0; } }
+  body { counter-reset: pg; } .s { counter-increment: pg; } .s > .no::after { content: counter(pg); } .s > .no { position: absolute; right: 15mm; bottom: 6mm; font-size: 10px; color: var(--muted); }
+  .s > .tag { position: absolute; left: 15mm; bottom: 6mm; font-size: 10px; color: var(--muted); letter-spacing: .5px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -.02em; }
+  h2 { font-size: 15px; margin: 0 0 6px; color: var(--brand); }
+  .kick { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .lead { font-size: 15px; color: var(--muted); margin: 0 0 12px; max-width: 75%; }
+  p { margin: 0 0 6px; }
+  ul { margin: 0; padding-left: 17px; } li { margin-bottom: 3px; }
+  .neu { background: var(--bg); border-radius: 14px; box-shadow: 6px 6px 14px var(--lo), -6px -6px 14px var(--hi); padding: 12px 14px; }
+  .in { box-shadow: inset 3px 3px 8px var(--lo), inset -3px -3px 8px var(--hi); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .row { display: flex; gap: 14px; align-items: flex-start; }
+  img.shot { width: 100%; border-radius: 10px; display: block; box-shadow: 4px 4px 10px var(--lo), -4px -4px 10px var(--hi); }
+  img.phone { height: 128mm; border-radius: 16px; border: 5px solid #121212; display: block; }
+  .cap { font-size: 11px; color: var(--muted); margin-top: 5px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 5px 7px; border-bottom: 2px solid #cfd6dc; }
+  td { padding: 5px 7px; border-bottom: 1px solid #d3d9de; vertical-align: top; }
+  .big { font-size: 30px; font-weight: 800; color: var(--brand); line-height: 1.05; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #d8efe2; color: #17603d; }
+  .pill.o { background: #fde9cf; color: #8a5300; } .pill.r { background: #f8d9d6; color: var(--red); }
+  .opp { border-left: 4px solid var(--red); } .ans { border-left: 4px solid var(--brand); }
+  .flow { display: flex; align-items: center; gap: 8px; }
+  .flow .neu { text-align: center; flex: 1; padding: 10px 8px; }
+  .flow .ar { font-size: 20px; color: var(--muted); }
+  .cover { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center; height: 100%; }
+  .cover h1 { font-size: 50px; line-height: 1.02; }
+  .cover h1 em { font-style: normal; color: var(--brand); }
+  .mark { width: 56px; height: 56px; border-radius: 16px; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 28px; font-weight: 800; margin-bottom: 18px; box-shadow: 6px 6px 14px var(--lo), -6px -6px 14px var(--hi); }
+  .small { font-size: 11.5px; } .muted { color: var(--muted); }
+  b.g { color: var(--brand); } b.r { color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="s"><div class="cover">
+  <div>
+    <div class="mark">P</div>
+    <div class="kick">Plan v2 · 11 November 2026 · Chottanikkara, Kochi</div>
+    <h1>Photographicode<br><em>Scan. Order. Pay.</em></h1>
+    <p class="lead" style="max-width:100%">QR menu, table ordering and UPI payments for Kerala restaurants. Guests order from their phone, the kitchen gets it with the table number, and money goes straight to the restaurant's own UPI. Zero commission.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <span class="pill">Working product built & tested</span><span class="pill">6 user roles</span><span class="pill o">₹499/month · first month free</span>
+    </div>
+    <p class="small muted" style="margin-top:16px">Includes: strategy, every screen per role, payments design, pricing, Kerala market view, and a "devil's advocate" cross-examination of every key claim.</p>
+  </div>
+  <img class="phone" src="shots/guest-menu.png" style="justify-self:center;height:165mm">
+</div><span class="no"></span></section>
+
+<!-- 2 SUMMARY -->
+<section class="s">
+  <div class="kick">Executive summary</div>
+  <h1>The idea on one page</h1>
+  <p class="lead">Restaurants lose time and money between "guest sits down" and "guest pays". Photographicode turns the table QR into the waiter's notepad, the menu card and the payment counter.</p>
+  <div class="g3" style="margin-bottom:14px">
+    <div class="neu"><h2>Problem</h2><ul><li>Guests wait 5–10 min to order and again for the bill</li><li>Order mistakes: wrong table, lost "no onion"</li><li>Printed menus go stale; sold-out dishes still ordered</li><li>Hard to hire waiters in Kerala</li></ul></div>
+    <div class="neu"><h2>Solution</h2><ul><li>QR per table with a secret table code</li><li>Branded menu with photos, veg / non-veg, sold-out</li><li>Live kitchen and waiter screens with sound</li><li>UPI to the hotel's own account, pay first or pay later</li><li>PDF bill with GSTIN, and a free hotel website</li></ul></div>
+    <div class="neu"><h2>Business</h2><ul><li>SaaS: ₹249 / ₹499 / ₹999 per outlet per month</li><li>No commission. We never touch the money.</li><li>Hosting about ₹1,000/month for 200+ outlets</li><li>Founder-led sales in Kochi, then Kerala</li></ul></div>
+  </div>
+  <div class="g4">
+    <div class="neu in"><div class="big">0%</div><div class="small muted">commission (Swiggy/Zomato take 18–30%)</div></div>
+    <div class="neu in"><div class="big">₹17</div><div class="small muted">per day on the ₹499 plan</div></div>
+    <div class="neu in"><div class="big">~90%</div><div class="small muted">gross margin per outlet after hosting & SMS</div></div>
+    <div class="neu in"><div class="big">1–2 days</div><div class="small muted">from "yes" to live, menu typed in by us</div></div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 3 WHAT IS BUILT -->
+<section class="s">
+  <div class="kick">What exists today</div>
+  <h1>Five apps, one server, already working</h1>
+  <p class="lead">Built in <b>F:\Claude\ila-menu</b>. Run with <b>npm start</b>. Automated end-to-end tests pass 5 of 5 (ordering, UPI confirmation, kitchen permissions, menu import/export + waiter-tablet orders, tenant isolation). <b>New in v2:</b> waiter tablet ordering, 2-minute menu import from Petpooja/any POS, data export, printable paper menu, switch-and-save page.</p>
+  <table>
+    <tr><th>App</th><th>Who uses it</th><th>Address</th><th>Main jobs</th></tr>
+    <tr><td><b>Showcase website</b></td><td>Restaurant owners (prospects)</td><td>/</td><td>Live demo phone, pricing, FAQ, "Request free setup" form that feeds Leads</td></tr>
+    <tr><td><b>Super-admin console</b></td><td>You (platform owner)</td><td>/admin</td><td>All restaurants, MRR, orders and sales, trial/paid/paused, plan, renewals due, leads → restaurant in one click, support login</td></tr>
+    <tr><td><b>Restaurant dashboard</b></td><td>Owner · Waiter · Chef (3 roles)</td><td>/dashboard</td><td>Live orders, kitchen screen, menu editor (drag & drop), tables & QR printing, theme, website, payments, reports, staff</td></tr>
+    <tr><td><b>Guest menu</b></td><td>Diners</td><td>/m/&lt;hotel&gt;?t=&lt;table&gt; or menu.hotel.com</td><td>Browse, search, veg filter, cart, order, live status, call waiter / water / bill, pay by UPI / online / counter, PDF bill</td></tr>
+    <tr><td><b>Hotel website</b></td><td>Public, Google search</td><td>/h/&lt;hotel&gt; or own domain</td><td>Story, hours, map, menu, call / WhatsApp / directions / review buttons, Google-ready SEO (schema.org Restaurant)</td></tr>
+  </table>
+  <div class="g3" style="margin-top:12px">
+    <div class="neu small"><h2>Tech choice</h2>Node.js + built-in SQLite, plain HTML/JS. One dependency (QR code). Cheap to host, fast on 4G phones, nothing to break.</div>
+    <div class="neu small"><h2>Security built in</h2>Hashed passwords, login lockout, per-table secret QR codes, prices always re-checked on the server, each restaurant's data isolated, image upload checks.</div>
+    <div class="neu small"><h2>Look</h2>Neumorphic (soft 3D) dashboards. Guests get 8 themes including two soft 3D ones, plus custom colours, font, logo and cover.</div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 4 GUEST FLOW -->
+<section class="s">
+  <div class="kick">Role 1 · Customer (diner)</div>
+  <h1>Scan → choose → order, like Swiggy</h1>
+  <div class="row" style="justify-content:space-between;margin-top:6px">
+    <div><img class="phone" src="shots/guest-menu.png"><div class="cap">1. Menu in the hotel's theme</div></div>
+    <div><img class="phone" src="shots/guest-cart.png"><div class="cap">2. Cart, cooking note, GST</div></div>
+    <div><img class="phone" src="shots/guest-table.png"><div class="cap">3. "Your table": every order & status</div></div>
+    <div style="width:62mm" class="neu small"><h2>What the guest can do</h2><ul>
+      <li>No app, no login. Opens in about 1 second.</li><li>Category chips, search, "veg only"</li><li>Bestseller / spicy tags, sold-out greyed</li><li>Order many times. All orders go on one table bill.</li><li>See live status: Sent → Preparing → Ready → Served (phone buzzes when ready)</li><li>Call waiter, water, ask for bill</li><li>See everything ordered with totals, and download the PDF bill</li><li>Malayalam dish names supported</li></ul></div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 5 GUEST PAY + BILL -->
+<section class="s">
+  <div class="kick">Role 1 · Customer: paying & bill</div>
+  <h1>Pay your way, then get a proper bill</h1>
+  <div class="row" style="margin-top:6px">
+    <div><img class="phone" src="shots/guest-pay.png"><div class="cap">Pay options on phone</div></div>
+    <div style="width:70mm"><img class="shot" src="shots/guest-pay-upi-qr.png" style="height:128mm;object-fit:cover;object-position:top"><div class="cap">On a laptop: scannable UPI QR with amount</div></div>
+    <div><img class="phone" src="shots/guest-bill.png"><div class="cap">PDF bill: legal name, GSTIN, FSSAI, CGST/SGST</div></div>
+    <div class="neu small" style="flex:1"><h2>Payment options (owner picks)</h2><ul>
+      <li><b>UPI app</b>: opens GPay / PhonePe / Paytm with amount filled in. Money goes to the hotel's VPA.</li>
+      <li><b>Pay online (Razorpay)</b>: auto-confirmed, settles to the hotel's own Razorpay account.</li>
+      <li><b>Pay at counter / to waiter</b>: cash or card.</li></ul>
+      <h2 style="margin-top:8px">Two modes</h2><ul><li><b>Eat first, pay later</b>: dine-in. Table bill grows. Pay once.</li><li><b>Pay first</b>: cafés, food courts. Kitchen only sees paid orders.</li></ul>
+      <h2 style="margin-top:8px">Bill</h2>One tap gives "Save as PDF / Print". Bill no., table, date, items, CGST/SGST split, PAID stamp. After paying, the guest is asked to rate the hotel on Google.</div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 6 WAITER -->
+<section class="s">
+  <div class="kick">Role 2 · Waiter / cashier</div>
+  <h1>Every table on one screen</h1>
+  <div class="row"><div style="flex:2.2"><img class="shot" src="shots/waiter-live.png"></div>
+  <div class="neu small" style="flex:1"><h2>Built for the floor</h2><ul>
+    <li>Cards per table: all orders, notes, total, due</li><li>Orange alerts: "Waiter · Table 3", "Bill · Table 4"</li><li>Sound + tab flashing on new order (works on a phone or tablet)</li>
+    <li>One tap: Accept → Ready → Served, or Cancel</li><li>"Guest says they paid ₹714 by UPI" → <b>Received</b> / <b>Not received</b></li>
+    <li>Settle by Cash / Card / UPI, then Clear table</li><li>Mark dishes sold out mid-service</li><li>"Taking orders" switch pauses phone ordering when the kitchen is overloaded</li></ul>
+    <h2 style="margin-top:8px">Cannot</h2>change prices, settings, staff or see sales reports.</div></div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 7 CHEF -->
+<section class="s">
+  <div class="kick">Role 3 · Chef / kitchen</div>
+  <h1>Kitchen display: what to cook, oldest first</h1>
+  <div class="row"><div style="flex:2.2"><img class="shot" src="shots/chef-kitchen.png"></div>
+  <div class="neu small" style="flex:1"><h2>For a tablet on the kitchen wall</h2><ul>
+    <li>Kitchen login opens straight into this screen</li><li>Big tickets: order no., table, items, cooking notes</li><li>Oldest first. <b class="r">Red border</b> when waiting 15+ minutes.</li><li>Big buttons: Accept → Mark ready (waiter and guest are told instantly)</li><li>Can mark a dish sold out</li></ul>
+    <h2 style="margin-top:8px">Cannot</h2>see bills, payments, settings or reports (server blocks it).
+    <h2 style="margin-top:8px">Next upgrade</h2>Thermal KOT printer (₹2.5–4k) for kitchens without a tablet. Per-station screens (tandoor / juice).</div></div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 8 OWNER MENU -->
+<section class="s">
+  <div class="kick">Role 4 · Hotel owner / admin: menu</div>
+  <h1>Change the menu from a phone in seconds</h1>
+  <div class="g2"><div><img class="shot" src="shots/owner-menu.png"><div class="cap">Categories & dishes: drag ⠿ or ↑↓ to reorder, move between categories, sold-out switch</div></div>
+  <div><img class="shot" src="shots/owner-dish.png"><div class="cap">Dish editor: photo (auto-shrunk), price, veg, bestseller, spicy, availability</div></div></div>
+  <div class="g3" style="margin-top:12px">
+    <div class="neu small">Hide a whole category (e.g. "Breakfast" after 11 am). Delete asks for confirmation.</div>
+    <div class="neu small">Changes reach guests' phones instantly. No reprinting, no developer.</div>
+    <div class="neu small">Photos are compressed on the phone before upload, so they load fast on 4G.</div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 9 OWNER LIVE + TABLES -->
+<section class="s">
+  <div class="kick">Role 4 · Hotel owner: service & tables</div>
+  <h1>Live orders and printable table QR cards</h1>
+  <div class="g2"><div><img class="shot" src="shots/owner-live.png"><div class="cap">Owner sees the same live floor as waiters, plus toggles</div></div>
+  <div><img class="shot" src="shots/owner-tables.png"><div class="cap">Add tables in bulk. Each gets a unique secret QR. Print cards in English + Malayalam.</div></div></div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 10 OWNER LOOK -->
+<section class="s">
+  <div class="kick">Role 4 · Hotel owner: appearance</div>
+  <h1>The menu looks like <i>their</i> restaurant</h1>
+  <div class="row"><div style="flex:2.2"><img class="shot" src="shots/owner-look.png"></div>
+  <div class="neu small" style="flex:1"><h2>Customisable</h2><ul><li>8 styles: Banana Leaf, Backwater Night, Café Pastel, Fine Dine Gold, Clean Minimal, Malabar Spice, Soft Cloud (3D), Soft Night (3D)</li><li>Six colours, six fonts (incl. Malayalam Manjari, Baloo Chettan)</li><li>Corner roundness, list or photo-grid layout</li><li><b>Soft 3D (neumorphism)</b> switch works on any colour</li><li>Logo + cover photo</li><li>Live phone preview before publishing</li></ul></div></div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 11 OWNER REPORTS PAYMENTS -->
+<section class="s">
+  <div class="kick">Role 4 · Hotel owner: money</div>
+  <h1>Sales reports and payment settings</h1>
+  <div class="g2"><div><img class="shot" src="shots/owner-reports.png"><div class="cap">Sales, orders, average bill, collected, sales by day, busy hours, top dishes, UPI vs cash vs card</div></div>
+  <div><img class="shot" src="shots/owner-payments.png"><div class="cap">Pay-first or pay-later, UPI ID, optional Razorpay keys, GST %, counter payments, ordering on/off</div></div></div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 12 WEBSITE -->
+<section class="s">
+  <div class="kick">Role 4 · Hotel owner: website for Google</div>
+  <h1>A free website that feeds Google Maps</h1>
+  <div class="g2"><div><img class="shot" src="shots/hotel-site.png"><div class="cap">Public hotel website: own domain or /h/&lt;hotel&gt;</div></div>
+  <div><img class="shot" src="shots/owner-website.png"><div class="cap">Owner fills story, hours, address, Maps, Instagram, review link, GSTIN/FSSAI, own domain</div></div></div>
+  <p class="small" style="margin-top:10px">Pages are rendered with schema.org "Restaurant" data, so Google and WhatsApp previews work. Add the link to the <b>Google Business Profile</b> as Website + Menu. Own domain: owner adds one CNAME record.</p>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 13 SUPER ADMIN -->
+<section class="s">
+  <div class="kick">Role 5 · Super-admin (you)</div>
+  <h1>See every restaurant and your income</h1>
+  <div class="row"><div style="flex:2.2"><img class="shot" src="shots/admin-hotels.png"></div>
+  <div class="neu small" style="flex:1"><h2>Platform console</h2><ul><li>KPIs: paying, trial, paused, <b>MRR</b>, orders and food sold across all outlets</li><li>Per restaurant: status, plan, paid-until (red "due" 5 days before), today's orders, 30-day orders & sales, last order, setup progress</li><li>One click: open their dashboard for support, open menu / site</li><li>Reset owner password, enable demo payments, delete (typed confirm)</li><li>"Paused" instantly takes the menu offline for non-payment</li><li>Leads inbox from the website → "Create restaurant" pre-filled → WhatsApp welcome message with login</li></ul></div></div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 14 SHOWCASE + LEADS -->
+<section class="s">
+  <div class="kick">Role 6 · Prospect (restaurant owner deciding)</div>
+  <h1>Showcase site that sells itself</h1>
+  <div class="g2"><div><img class="shot" src="shots/site-hero.png"><div class="cap">Hero with a working demo phone. "Try it as a guest" opens a real table.</div></div>
+  <div><img class="shot" src="shots/admin-leads.png"><div class="cap">Every "Request free setup" lands here with WhatsApp click-to-chat</div></div></div>
+  <p class="small" style="margin-top:10px">Sections: pain points, how it works, the two payment modes, features, ROI ("₹17 a day"), three-plan pricing, FAQ with real objections, contact form + WhatsApp button (add your business number in <b>public/index.html</b>).</p>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- V2: COMPETITOR TEARDOWN -->
+<section class="s">
+  <div class="kick">v2 · Strong competitors already exist</div>
+  <h1>Where they are weak, and how we win each point</h1>
+  <table>
+    <tr><th style="width:17%">Competitor</th><th style="width:38%">What owners complain about (research)</th><th style="width:45%">Our answer (built or policy)</th></tr>
+    <tr><td><b>Petpooja</b><br><span class="small muted">market leader in billing</span></td><td class="opp">About ₹10k first year upfront, annual commitment. QR ordering, KDS and captain sold as add-ons. Support replies can take 24–48 h. Aggregator-sync issues in reviews.</td><td class="ans">Monthly ₹499 with everything included (QR, kitchen screen, waiter tablet). <b>Contract buyout</b>: free months till their Petpooja year ends. Menu import from their Excel export in 2 min. We sit <i>next to</i> Petpooja billing if they keep it.</td></tr>
+    <tr><td><b>Thrive</b></td><td class="opp">3% commission per online order plus a paid marketing subscription. Built mainly for delivery and takeaway.</td><td class="ans">0% commission for life, dine-in-first (tables, waiters, kitchen). Savings calculator on our site shows rupees saved.</td></tr>
+    <tr><td><b>DotPe</b></td><td class="opp">Pricing not published, with reports of per-order or gateway fees. Payments route through their gateway.</td><td class="ans">Published price. Money goes straight to the hotel's own UPI or own Razorpay. We never hold funds.</td></tr>
+    <tr><td><b>Posist / Restroworks</b></td><td class="opp">Enterprise pricing (₹15k–₹1.5 lakh/yr reported), weeks to onboard, multi-year contracts reported.</td><td class="ans">Live in 24 hours, we type the menu. No contract. Aimed at the 90% of Kerala restaurants that aren't chains.</td></tr>
+    <tr><td><b>Cheap QR apps</b><br><span class="small muted">DineOpen ₹299, AhaarScan ₹399</span></td><td class="opp">Self-serve, remote support, generic look, no local presence.</td><td class="ans">Done-for-you setup, Malayalam support, visit within a day in Kochi, hotel's own theme + website + Google review booster.</td></tr>
+    <tr><td><b>Guests themselves</b></td><td class="opp">Surveys: 88% prefer paper menus, 55% find QR menus hard to read, many over-60s are uncomfortable.</td><td class="ans">No app, no login, no OTP. Large text. <b>One-click printed paper menu</b> that always matches. Waiters can still take orders on a tablet.</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:6px">Many criticisms come from rival vendors' blogs or small review samples. Use them as hints and verify with real owners during visits.</p>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- V2: SWITCH KIT -->
+<section class="s">
+  <div class="kick">v2 · The switching kit (built)</div>
+  <h1>Make moving to us feel risk-free</h1>
+  <div class="g2"><div><img class="shot" src="shots/owner-import.png"><div class="cap">Menu import: paste cells from Petpooja / any POS / Excel. Columns are matched automatically and previewed before import.</div></div>
+  <div><img class="shot" src="shots/site-switch.png" style="height:96mm;object-fit:cover;object-position:top"><div class="cap">"Switching?" page: buyout offer, savings calculator, honest comparison table, "What do you use today?" in the lead form</div></div></div>
+  <div class="g4" style="margin-top:10px">
+    <div class="neu small"><b>Contract buyout</b><br>Free months till their old annual plan ends (max 6).</div>
+    <div class="neu small"><b>Keep your tablets</b><br>Any browser device works. No hardware to buy, no per-device fee.</div>
+    <div class="neu small"><b>Your data is yours</b><br>Export menu + all orders as CSV/Excel any time.</div>
+    <div class="neu small"><b>Run side-by-side</b><br>Keep the old billing for a month while we prove ourselves.</div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- V2: TABLETS + PAPER -->
+<section class="s">
+  <div class="kick">v2 · For hotels where waiters carry tablets</div>
+  <h1>Waiter tablet ordering + matching paper menu</h1>
+  <div class="g2"><div><img class="shot" src="shots/waiter-take.png"><div class="cap">Take order: tap table → tap dishes → kitchen note → send. Same table bill and kitchen screen as QR orders.</div></div>
+  <div><img class="shot" src="shots/paper-menu.png" style="height:96mm;object-fit:cover;object-position:top"><div class="cap">Paper menu printed from the live menu, with a QR "scan for photos & to order"</div></div></div>
+  <p class="small" style="margin-top:10px"><b>Advanced hotels:</b> QR orders, waiter-tablet orders and the kitchen display all feed one live board. Every waiter has a login. Sold-out marked on any device updates every device instantly. <b>Coming next:</b> KOT thermal printing, split bill, per-waiter sales and table transfer.</p>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- V2: 20 REASONS -->
+<section class="s">
+  <div class="kick">v2 · Sales sheet</div>
+  <h1>20 reasons a hotel chooses Photographicode</h1>
+  <div class="g2 small" style="gap:10px 24px">
+    <ol style="margin:0;padding-left:20px;display:grid;gap:5px">
+      <li><b>0% commission</b>, forever. One flat fee.</li><li><b>Published price</b>, no "call for quote".</li><li><b>Monthly</b>, cancel any time, no contract.</li><li><b>Contract buyout</b> from their current vendor.</li><li><b>First month free</b>, no card.</li>
+      <li><b>We set it up</b>: menu typed, photos added, QR cards printed.</li><li><b>Live in 24 hours.</b></li><li><b>2-minute import</b> from Petpooja/any POS export.</li><li><b>Money straight to their own UPI</b>, ₹0 fee.</li><li><b>Pay first or pay later</b>, their choice.</li></ol>
+    <ol start="11" style="margin:0;padding-left:20px;display:grid;gap:5px">
+      <li><b>QR + waiter tablet + kitchen screen</b> in one plan.</li><li><b>Works on tablets they already own.</b></li><li><b>Hotel's own theme</b>, logo, colours, Malayalam.</li><li><b>Free website</b> for Google Maps, with SEO.</li><li><b>More Google reviews</b>: guests asked after paying.</li>
+      <li><b>GST PDF bill</b> with GSTIN/FSSAI for guests.</li><li><b>Printable paper menu</b> always in sync.</li><li><b>Reports</b>: best dishes, busy hours, UPI vs cash.</li><li><b>Data export</b> any time. No lock-in.</li><li><b>Local Kochi team</b>, WhatsApp in 1 hour, visit in 1 day.</li></ol>
+  </div>
+  <div class="neu small opp" style="margin-top:12px"><b>Opposer:</b> "Petpooja also does billing, inventory and Swiggy/Zomato sync. You don't." <b>Answer:</b> true. Don't fight billing. Sell Photographicode as the <b>guest-facing layer</b> that sits next to whatever billing they use. Add a Petpooja/POS bill-push integration once 30+ customers ask for it.</div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- V2: CHOTTANIKKARA START -->
+<section class="s">
+  <div class="kick">v2 · Your starting point</div>
+  <h1>Start from Chottanikkara, grow in rings</h1>
+  <div class="g3">
+    <div class="neu small"><h2>Ring 1 · weeks 1–4 (home base)</h2><ul><li><b>Chottanikkara</b> temple road: pilgrim hotels, veg restaurants, tea & snack shops. Pitch: "handle the festival rush (Makam) without extra waiters".</li><li><b>Thiruvankulam, Mulanthuruthy</b></li><li><b>Tripunithura</b>: Statue Junction, Hill Palace road, family restaurants & bakeries-cafés</li><li>Goal: <b>10 founding outlets live free</b> (testimonials, photos, real data)</li></ul></div>
+    <div class="neu small"><h2>Ring 2 · weeks 5–10</h2><ul><li><b>Vyttila hub, Maradu, Kundannoor</b> (highway restaurants)</li><li><b>Kakkanad / Infopark</b>: IT crowd loves QR, lunch rush. Perfect for pay-first cafés.</li><li><b>Puthencruz, Kolenchery, Piravom</b> (east side, less competition)</li><li>Goal: <b>30 live, 15 paying</b></li></ul></div>
+    <div class="neu small"><h2>Ring 3 · months 3–6</h2><ul><li><b>Edappally, Palarivattom, Kaloor, MG Road, Panampilly Nagar</b>: busy, competitive, need proof from Rings 1–2</li><li><b>Fort Kochi / Mattancherry</b> tourist cafés (English + UPI + card)</li><li>Then <b>Aluva, Angamaly</b>, then Thrissur & Kottayam with local agents</li><li>Goal: <b>150 outlets</b> by month 6</li></ul></div>
+  </div>
+  <div class="g2" style="margin-top:12px">
+    <div class="neu small"><h2>The rapid-growth engine</h2><ul>
+      <li><b>Street clusters:</b> win 1 hotel per junction, then show neighbours ("5 hotels here use it").</li>
+      <li><b>3 commission agents</b> (college students/freelancers): ₹1,000 per live outlet + 10% of year-1 fees. No salary risk.</li>
+      <li><b>Partners:</b> billing-machine dealers, CA/GST consultants, QR & flex printers, KHRA local units. Referral fee one free month or ₹500.</li>
+      <li><b>Instagram + WhatsApp status</b> reels from live hotels every week.</li>
+      <li>Daily target per agent: <b>8 visits → 2 demos → 1 trial</b>.</li></ul></div>
+    <div><table>
+      <tr><th>Milestone</th><th>Live outlets</th><th>Paying</th><th>MRR</th></tr>
+      <tr><td>Day 30</td><td>10 (free founders)</td><td>0</td><td>₹0</td></tr>
+      <tr><td>Day 60</td><td>30</td><td>15</td><td>₹6,000</td></tr>
+      <tr><td>Day 90</td><td>60</td><td>40</td><td>₹17,000</td></tr>
+      <tr><td>Month 6</td><td>150</td><td>110</td><td>₹47,000</td></tr>
+      <tr><td>Month 12</td><td>300</td><td>230</td><td>₹1,00,000</td></tr>
+    </table><p class="small muted" style="margin-top:6px">Aggressive scenario: needs 3 agents from month 2 and churn under 4%/month. Solo, expect about a third of this.</p></div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 15 PAYMENTS FLOW -->
+<section class="s">
+  <div class="kick">Payments · how money reaches the hotel</div>
+  <h1>Money never passes through Photographicode</h1>
+  <p class="lead">Just like the PhonePe / GPay QR stickers at every shop, the guest pays the hotel's own UPI ID. Photographicode only fills in the amount and tells staff who paid.</p>
+  <div class="flow" style="margin-bottom:12px">
+    <div class="neu"><b>Guest taps Pay ₹714</b><div class="small muted">on the table bill</div></div><span class="ar">→</span>
+    <div class="neu"><b>UPI app opens</b><div class="small muted">pa=hotel@okaxis, am=714, note "Table 6"</div></div><span class="ar">→</span>
+    <div class="neu" style="box-shadow:inset 3px 3px 8px var(--lo),inset -3px -3px 8px var(--hi)"><b class="g">Hotel's bank account</b><div class="small muted">instant, 0 fee</div></div><span class="ar">→</span>
+    <div class="neu"><b>Waiter taps "Received"</b><div class="small muted">after the soundbox / app says ₹714</div></div>
+  </div>
+  <table>
+    <tr><th>Option</th><th>Money goes to</th><th>Fee to hotel</th><th>Confirmation</th><th>Best for</th></tr>
+    <tr><td><b>A. UPI intent / QR</b> (default)</td><td>Hotel's business UPI ID (GPay for Business, PhonePe Business, Paytm Business, bank merchant QR)</td><td>₹0 (small merchants keep zero MDR)</td><td>Staff tap "Received" after the soundbox or app confirms. One tap.</td><td>Most Kerala restaurants, who already have a soundbox</td></tr>
+    <tr><td><b>B. Razorpay / Cashfree</b></td><td>Hotel's own gateway account, settled T+1/T+2</td><td>About 2% (Razorpay standard rate; offers exist)</td><td>Automatic, signature-verified on our server</td><td>Busy restaurants, pay-first cafés, card users</td></tr>
+    <tr><td><b>C. Counter</b></td><td>Hotel's cash drawer / card machine</td><td>As today</td><td>Waiter taps Cash / Card</td><td>Older guests, big groups</td></tr>
+  </table>
+  <p class="small" style="margin-top:8px"><b>Legal:</b> Photographicode never holds funds, so it acts as technology only, not a payment aggregator. Under RBI rules, entities that only route payments without handling funds need no PA licence. <b class="r">Get a one-time fintech lawyer opinion before charging for B at scale.</b></p>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 16 PAYMENTS CROSS-EXAM -->
+<section class="s">
+  <div class="kick">Payments · devil's advocate</div>
+  <h1>Cross-examining the payment design</h1>
+  <table>
+    <tr><th style="width:27%">Opposer says</th><th style="width:43%">Evidence / answer</th><th style="width:30%">Decision</th></tr>
+    <tr><td class="opp">"Guests will tap <i>I've paid</i> without paying."</td><td class="ans">True risk. That's why a UPI claim never marks an order paid. Staff must tap "Received" after the soundbox or bank app confirms. The kitchen can start, but the bill stays open.</td><td>Keep human confirmation for UPI. Push Razorpay for pay-first outlets.</td></tr>
+    <tr><td class="opp">"UPI links with a fixed amount get declined for personal UPI IDs."</td><td class="ans">Developer reports say some apps decline amount-locked intent links to personal (non-merchant) VPAs, while the same payload works as a QR.</td><td><b>Require a business/merchant VPA</b> at onboarding (free, same day). Show the QR fallback on desktop. Test on GPay, PhonePe and Paytm per outlet.</td></tr>
+    <tr><td class="opp">"Hotels already have a QR sticker. Why do they need us?"</td><td class="ans">The sticker takes money but doesn't know the table, the amount or the order. Guests type the amount (errors) and the cashier matches screenshots. Photographicode pre-fills the amount and the table note, and closes the bill.</td><td>Position as "your same QR, but it knows the bill".</td></tr>
+    <tr><td class="opp">"Razorpay's ~2% will scare owners."</td><td class="ans">It is optional. Default UPI costs ₹0. Razorpay currently offers new merchants 0% platform fee for 90 days.</td><td>Default A. Offer B only to pay-first outlets.</td></tr>
+    <tr><td class="opp">"UPI MDR is coming back."</td><td class="ans">Reports say a 0.4% charge applies only on P2M above ₹2,000 from 15 Oct 2026, and small merchants (≤ ₹1 lakh/month UPI) stay at zero. Most dine-in bills are under ₹2,000.</td><td>Monitor. It doesn't change our model because the fee is the bank's, not ours.</td></tr>
+    <tr><td class="opp">"Will Photographicode need an RBI licence?"</td><td class="ans">Not while funds flow guest → hotel directly. Holding funds "even momentarily" would trigger PA rules.</td><td>Never collect on behalf of hotels. Lawyer check before any "Photographicode collects & settles" feature.</td></tr>
+  </table>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 17 PRICING -->
+<section class="s">
+  <div class="kick">Pricing · competitive & "why not?"</div>
+  <h1>₹499/month, first month free, setup free</h1>
+  <div class="g2">
+    <div><table>
+      <tr><th>Competitor (India, vendor-listed)</th><th>Price / month</th></tr>
+      <tr><td>Petpooja (POS; QR ordering is an add-on)</td><td>~₹10,000 year 1, ~₹7,500 renewal + add-ons</td></tr>
+      <tr><td>Thrive (direct ordering)</td><td>3% per order + marketing subscription; dine-in free</td></tr>
+      <tr><td>DotPe</td><td>Per-order / gateway fees reported; not published</td></tr>
+      <tr><td>DineOpen (QR menu + ordering)</td><td>₹299 · ₹899 · ₹1,799</td></tr>
+      <tr><td>AhaarScan (QR ordering)</td><td>₹399</td></tr>
+      <tr><td>RestroQT Pro Starter</td><td>₹749</td></tr>
+      <tr><td>Scanmyfood Growth</td><td>₹999</td></tr>
+      <tr><td>Royal Table (QR + KDS)</td><td>₹1,999</td></tr>
+      <tr><td>Axon Dine Basic</td><td>₹4,999</td></tr>
+      <tr><td>Swiggy / Zomato (delivery, for reference)</td><td>18–30% commission per order</td></tr>
+    </table><p class="small muted" style="margin-top:6px">Petpooja/Thrive figures from listings and press; DotPe unpublished. Get a real quote before sales calls.</p></div>
+    <div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="neu in"><b>Menu</b><div class="big" style="font-size:24px">₹249</div><div class="small muted">QR menu + website</div></div>
+        <div class="neu" style="outline:2px solid var(--brand)"><b>Table Ordering</b><div class="big" style="font-size:24px">₹499</div><div class="small muted">₹4,999/yr · full system</div></div>
+        <div class="neu in"><b>Pro</b><div class="big" style="font-size:24px">₹999</div><div class="small muted">Razorpay, domain, photo shoot</div></div>
+      </div>
+      <div class="neu small"><h2>The "nothing to lose" offer</h2><ul>
+        <li><b>30 days free</b>, no card, no contract</li><li><b>We type the whole menu</b> from a WhatsApp photo and print QR cards</li><li><b>Founding 50 (Kochi)</b>: ₹399/month locked for life for the first 50 outlets, to build referrals</li><li>QR stands at cost (about ₹60 each)</li><li>Cancel any time. They keep their website on the ₹249 plan.</li></ul></div>
+    </div>
+  </div>
+  <div class="neu small opp" style="margin-top:10px"><b>Opposer:</b> "DineOpen is ₹299. Why would anyone pay ₹499?" <b>Answer:</b> they compete on software. We compete on <b>done-for-you setup, in-person visits in Kochi, Malayalam support and a free website</b>. The Founding-50 ₹399 narrows the gap while proof builds. <b>Decision:</b> keep ₹499 list price. Never go below ₹299. Revisit after 30 customers.</div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 18 MARKET -->
+<section class="s">
+  <div class="kick">Kerala / Kochi market · honest view</div>
+  <h1>Will it succeed in Kochi?</h1>
+  <div class="g2">
+    <div class="neu small"><h2>Why Kerala is a good first market</h2><ul>
+      <li>Very high UPI and smartphone use. Soundbox QR is already at most counters.</li><li>A strong eating-out culture. Kochi's restaurant scene grows fast (IT corridor, tourism in Fort Kochi, students).</li><li>Staff shortage (Gulf migration), so owners value fewer waiter trips.</li><li>Tourists and NRIs are used to QR menus. English + Malayalam menus help.</li><li>Small cafés and family restaurants are under-served by expensive POS suites.</li></ul></div>
+    <div class="neu small"><h2>Why it could fail</h2><ul>
+      <li><b class="r">Crowded</b>: many ₹299–₹999 QR tools. Petpooja is entrenched in billing.</li><li>Older guests and "thattukada" culture prefer talking to a waiter.</li><li>Owners churn if staff don't use the dashboard during rush.</li><li>A solo founder's sales time is the bottleneck, not the software.</li><li>No reliable public count of Kochi restaurants. Market size below is an estimate.</li></ul></div>
+  </div>
+  <table style="margin-top:10px">
+    <tr><th>12-month scenario (Kochi first)</th><th>Paying outlets</th><th>MRR</th><th>Annual run-rate</th><th>Assumes</th></tr>
+    <tr><td>Conservative</td><td>25</td><td>₹11,000</td><td>₹1.3 lakh</td><td>Part-time sales, 5 visits/week, 10% close</td></tr>
+    <tr><td><b>Base</b></td><td><b>60</b></td><td><b>₹27,000</b></td><td><b>₹3.2 lakh</b></td><td>15 visits/week, 15% demo → paid, 3% monthly churn</td></tr>
+    <tr><td>Strong</td><td>150</td><td>₹70,000</td><td>₹8.4 lakh</td><td>1 sales helper on commission + referrals + association tie-up</td></tr>
+  </table>
+  <p class="small" style="margin-top:6px"><b>Verdict:</b> good odds of the first 20–30 paying outlets, because the offer is low-risk and setup is done for them. Scale beyond about 100 depends on sales execution and churn, not technology. Treat this as a solid side-business first. Go full-time at about ₹50k MRR.</p>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 19 CROSS EXAM GENERAL -->
+<section class="s">
+  <div class="kick">Devil's advocate · whole plan</div>
+  <h1>Every key claim, attacked and answered</h1>
+  <table>
+    <tr><th style="width:25%">Claim</th><th style="width:37%">Opposer</th><th style="width:38%">Resolution</th></tr>
+    <tr><td>"Guests prefer ordering by phone"</td><td class="opp">Many Kerala diners, especially older and family groups, want a human.</td><td class="ans">QR is an <i>extra lane</i>, never a replacement. Waiters keep taking orders. Sell it as "faster for those who want it".</td></tr>
+    <tr><td>"Neumorphism looks premium"</td><td class="opp">Soft 3D has weak contrast and fails accessibility. Buttons look disabled.</td><td class="ans">Applied to surfaces only. Text keeps full contrast, primary buttons stay solid colour, focus rings stay. Hotels can switch it off per theme.</td></tr>
+    <tr><td>"Orders from the QR are genuine"</td><td class="opp">Someone could order from home with a photo of the QR.</td><td class="ans">Secret table token, staff accept before cooking, "Taking orders" switch. Future: rotate table codes daily.</td></tr>
+    <tr><td>"A PDF bill is enough"</td><td class="opp">"Save as PDF" through print is 2 taps. Some users won't find it.</td><td class="ans">Accepted for v1, with zero extra download size. Upgrade to a direct PDF download or WhatsApp bill if users ask.</td></tr>
+    <tr><td>"SQLite on one server is fine"</td><td class="opp">One server is a single point of failure, so all restaurants go down together.</td><td class="ans">Nightly off-site backup, uptime ping, one-command restore. Move to managed Postgres at about 200 outlets or 2 servers.</td></tr>
+    <tr><td>"Owners will update the menu themselves"</td><td class="opp">Busy owners won't. A stale menu kills trust.</td><td class="ans">Monthly WhatsApp "menu check" by us. Super-admin flags "menu empty" and "no orders in 7 days" so we call them.</td></tr>
+    <tr><td>"₹499 is cheap enough"</td><td class="opp">Cheaper tools exist. Owners hate monthly fees.</td><td class="ans">Annual ₹4,999 (2 months free), Founding-50 ₹399, and show the ROI: 2 extra plates a month pays for it.</td></tr>
+    <tr><td>"Use Paperclip agents to build it"</td><td class="opp">Free-model agents stalled for hours on earlier tasks.</td><td class="ans">Core is built and tested here. Use Paperclip only for marketing content and outreach lists, with human review.</td></tr>
+  </table>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 20 GTM -->
+<section class="s">
+  <div class="kick">Strategy · go-to-market</div>
+  <h1>First 90 days in Kochi</h1>
+  <div class="g3">
+    <div class="neu small"><h2>Days 1–15 · Launch-ready</h2><ul><li>Pick the final name and check the trademark. Buy a domain.</li><li>Host on a ₹600–1,000/month VPS (Mumbai or Bangalore region), HTTPS, nightly backup</li><li>Add your WhatsApp number to the site</li><li>Sign up 3 friendly outlets free for life in exchange for testimonials + photos</li><li>Print a demo table tent + 20 QR stands</li></ul></div>
+    <div class="neu small"><h2>Days 16–60 · Founder sales</h2><ul><li>Walk-in route: Kakkanad (Infopark), Edappally, Panampilly Nagar, Fort Kochi cafés, MG Road</li><li>Visit 3–4 pm (quiet hours). Show the demo on <i>their</i> menu in 10 minutes.</li><li>Instagram reels: "order biryani without calling the waiter"</li><li>Target 15 visits a week, 10 trials, 5 paid by day 60</li></ul></div>
+    <div class="neu small"><h2>Days 61–90 · Repeat</h2><ul><li>Referral: 1 free month per referred outlet</li><li>Approach the Kerala Hotel & Restaurant Association (local unit) for a members' offer</li><li>Partner with POS/billing resellers and CA firms who serve restaurants</li><li>Case study: "Table turn time down X min" from real data</li><li>Goal: 20 paying, ₹8–10k MRR</li></ul></div>
+  </div>
+  <div class="neu small" style="margin-top:12px"><h2>Ideal first customer</h2>Dine-in restaurant or café with 8–30 tables, younger crowd, already on UPI soundbox, owner present on site, rush-hour waiter pressure. Avoid at first: large hotels with existing POS integration needs, and pure takeaway counters.</div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 21 ECONOMICS + RISKS -->
+<section class="s">
+  <div class="kick">Economics & risks</div>
+  <h1>Costs, margins, what could go wrong</h1>
+  <div class="g2">
+    <div><table>
+      <tr><th>Monthly cost (up to ~200 outlets)</th><th>₹</th></tr>
+      <tr><td>VPS hosting + backups</td><td>800–1,500</td></tr><tr><td>Domain (₹800/yr) + email</td><td>~150</td></tr>
+      <tr><td>QR stands for new outlets (passed through at cost)</td><td>0 net</td></tr><tr><td>Travel / visits (founder)</td><td>2,000–5,000</td></tr>
+      <tr><td><b>Break-even</b></td><td><b>≈ 10–14 outlets</b></td></tr></table>
+      <p class="small" style="margin-top:8px">Each outlet at ₹499 contributes about ₹450 after hosting. Customer acquisition is mainly founder time plus a ₹60–₹500 QR kit. Payback is under 2 months if they stay.</p></div>
+    <div><table>
+      <tr><th>Risk</th><th>Mitigation</th></tr>
+      <tr><td>Churn after the free month</td><td>Day-7 and day-25 calls. Show their own report. Super-admin "no orders in 7 days" flag.</td></tr>
+      <tr><td>Fake UPI claims</td><td>Staff confirmation required. Razorpay for pay-first.</td></tr>
+      <tr><td>Server downtime</td><td>Uptime alert, backups, waiters fall back to paper</td></tr>
+      <tr><td>Copycat competitors</td><td>Local service, relationships, annual plans</td></tr>
+      <tr><td>GST / invoice rules</td><td>Hotel's GSTIN on bills. Hotel stays the seller. CA review of bill format.</td></tr>
+      <tr><td>Data / privacy (DPDP Act)</td><td>Guests aren't asked for personal data. Owner data only. Privacy page before launch.</td></tr>
+    </table></div>
+  </div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 22 NEXT STEPS -->
+<section class="s">
+  <div class="kick">Decisions & next steps</div>
+  <h1>What you need to do before launch</h1>
+  <div class="g2">
+    <div class="neu small"><h2>Your decisions</h2><ul>
+      <li>Brand: Photographicode. Secure photographicode domain + trademark check</li><li>Confirm pricing: ₹249 / ₹499 / ₹999 + Founding-50 ₹399</li><li>Choose hosting (I can deploy to a VPS)</li><li>Business WhatsApp number for the site</li><li>Register a business (sole proprietorship / LLP) + GST when revenue crosses the threshold</li></ul></div>
+    <div class="neu small"><h2>Engineering backlog (ranked)</h2><ol style="margin:0;padding-left:17px">
+      <li>Deploy: HTTPS, wildcard subdomains, nightly backups, uptime ping</li><li>Privacy policy + terms pages</li><li>WhatsApp bill / order alerts (via WhatsApp Business API)</li><li>Thermal KOT printing for kitchens</li><li>Direct PDF download (no print dialog)</li><li>Daily rotating table codes</li><li>Plan limits enforced per tier (now honour-based except "Menu")</li><li>Multi-outlet owners (chains)</li></ol></div>
+  </div>
+  <div class="neu small" style="margin-top:12px"><h2>Demo logins (local)</h2>Owner <b>demo@kayal.in / kayal1234</b> · Waiter <b>ravi@kayal.in / waiter1234</b> · Chef <b>chef@kayal.in / chef12345</b> · Super-admin <b>admin@photographicode.local</b>, password in <b>data/ADMIN-LOGIN.txt</b>. Guest: <b>localhost:4000/m/kayal-kitchen?t=kayal-t3</b>. Change all of these before going live.</div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+<!-- 23 SOURCES -->
+<section class="s">
+  <div class="kick">Sources</div>
+  <h1>Where the numbers come from</h1>
+  <ul class="small">
+    <li>Competitor prices (vendor-listed, Nov 2026): dineopen.com/pricing · capterra.com/p/10049909/RestroQT · getapp.com (Ahaar Scan) · scan-and-serve-magic.lovable.app/pricing · royal-table-0xwp.onrender.com/pricing · axon-developer-site.vercel.app/restaurants</li>
+    <li>UPI MDR & Razorpay fees: razorpay.com/blog/upi-mdr-for-merchants-in-payment-gateway-explained · razorpay.com/blog/razorpay-0-percent-platform-fee-offer-90-days-new-merchants-2026 · inc42.com (UPI MDR regime from 15 Oct 2026)</li>
+    <li>UPI intent & personal VPA declines: Stack Overflow "UPI deep link payment declined" (anecdotal) · razorpay.com/blog/upi-intent-vs-collect-success-rates</li>
+    <li>RBI payment aggregator vs gateway: trilegal.com (RBI guidelines on PA/PG) · treelife.in (PA authorisation) · incorpx.io (PA licence 2026)</li>
+    <li>Competitors (v2): techjockey.com & capterra.com (Petpooja listings) · orderitnow.in & dineomai.com (Petpooja/Posist/DotPe comparisons: competitor-authored) · razorpay.com/app-store/thrive & yourstory.com (Thrive 3%) · billfeeds.com (DotPe) · softwaresuggest.com / techjockey.com (Kochi POS: Billbox, Eazy Dyne)</li>
+    <li>Guest attitudes to QR menus: restaurantbusinessonline.com (Technomic survey) · restaurantdive.com (William Blair survey) · pymnts.com (Paytronix study)</li>
+    <li>Kerala / Kochi restaurant context: onmanorama.com (Kochi restaurant business growth, 2020) · onmanorama.com (food-safety database gaps, 2022) · restroworks.com (Indian restaurant industry statistics)</li>
+  </ul>
+  <div class="neu small opp" style="margin-top:14px"><b>Confidence note:</b> competitor prices are from vendors' own pages. UPI MDR changes and the personal-VPA decline behaviour are partly unverified. No authoritative Kochi restaurant count was found, so revenue scenarios are assumptions, not forecasts. Verify payment and legal points with a CA and a fintech lawyer before scaling.</div>
+  <span class="tag">PHOTOGRAPHICODE · PLAN v2</span><span class="no"></span></section>
+
+</body>
+</html>

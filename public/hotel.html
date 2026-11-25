@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f6b2f">
+<meta name="hotel" content="{{SLUG}}">
+<!--SEO-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<style>
+  .w { width: min(1040px, 92vw); margin: 0 auto; }
+  .hero { position: relative; min-height: 70vh; display: grid; align-items: end; color: #fff; overflow: hidden;
+    background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 50%, var(--accent))); }
+  .hero img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0003, #000c); }
+  .hero .w { position: relative; z-index: 1; padding: 60px 0 48px; }
+  .hero .logo { width: 84px; height: 84px; border-radius: 20px; object-fit: cover; background: #fff; margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(40px, 7vw, 76px); margin: 0; letter-spacing: -.02em; }
+  .hero p { font-size: 20px; opacity: .92; margin: 8px 0 0; max-width: 34em; }
+  .hero .meta { margin-top: 10px; font-size: 15px; opacity: .85; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+  .cta .btn { min-height: 48px; padding: 0 20px; }
+  .cta .btn.light { background: #fffffff0; color: #111; border-color: transparent; }
+  section { padding: 56px 0; }
+  section h2 { font-size: 30px; }
+  .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: start; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  .about { font-size: 18px; line-height: 1.7; white-space: pre-line; }
+  .info { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: grid; gap: 14px; }
+  .info div strong { display: block; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .map { width: 100%; height: 300px; border: 0; border-radius: var(--radius); margin-top: 16px; }
+  .cat { margin-bottom: 30px; }
+  .cat h3 { font-size: 22px; border-bottom: 2px solid var(--brand); display: inline-block; padding-bottom: 4px; margin-bottom: 14px; }
+  .dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px 28px; }
+  .dish { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .dish img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
+  .dish .n { flex: 1; }
+  .dish .n strong { display: flex; gap: 6px; align-items: center; }
+  .dish .n span { color: var(--muted); font-size: 14px; }
+  .dish .p { font-weight: 700; white-space: nowrap; }
+  footer { padding: 30px 0 50px; color: var(--muted); font-size: 14px; text-align: center; }
+  .wa { position: fixed; right: 18px; bottom: 18px; width: 56px; height: 56px; border-radius: 50%; background: #25d366; color: #fff; display: grid; place-items: center;
+    font-size: 28px; box-shadow: 0 8px 24px #0004; text-decoration: none; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="site"><p style="padding:40px;text-align:center" class="muted">Loading…</p></div>
+<script type="module">
+  import { $, esc, money, api, applyTheme } from '/assets/ui.js';
+  const slug = $('meta[name=hotel]').content;
+  try {
+    const { hotel: h, menu } = await api(`/api/public/${slug}`);
+    applyTheme(h.theme);
+    const p = h.profile;
+    const tel = p.phone ? p.phone.replace(/[^\d+]/g, '') : '';
+    const wa = (p.whatsapp || '').replace(/\D/g, '');
+    const maps = p.maps_url || (p.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + ' ' + p.address)}` : '');
+    $('#site').innerHTML = `
+      <header class="hero">${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}<div class="w">
+        ${p.logo ? `<img class="logo" src="${esc(p.logo)}" alt="${esc(h.name)} logo">` : ''}
+        <h1>${esc(h.name)}</h1>${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}
+        <div class="meta">${[p.cuisine, p.price_range, p.hours].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="cta"><a class="btn primary" href="#menu">See menu</a>
+          ${tel ? `<a class="btn light" href="tel:${esc(tel)}">📞 Call</a>` : ''}
+          ${maps ? `<a class="btn light" href="${esc(maps)}" target="_blank" rel="noopener">📍 Directions</a>` : ''}
+          ${p.review_url ? `<a class="btn light" href="${esc(p.review_url)}" target="_blank" rel="noopener">★ Review us</a>` : ''}</div></div></header>
+      <section><div class="w two">
+        <div><h2>About us</h2><p class="about">${esc(p.about || `Welcome to ${h.name}.`)}</p></div>
+        <div class="info">
+          ${p.hours ? `<div><strong>Opening hours</strong>${esc(p.hours)}</div>` : ''}
+          ${p.address ? `<div><strong>Address</strong>${esc(p.address)}</div>` : ''}
+          ${p.phone ? `<div><strong>Phone</strong><a href="tel:${esc(tel)}">${esc(p.phone)}</a></div>` : ''}
+          ${p.email ? `<div><strong>Email</strong><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}
+          ${p.instagram ? `<div><strong>Instagram</strong><a href="https://instagram.com/${esc(p.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">@${esc(p.instagram.replace(/^@/, ''))}</a></div>` : ''}
+        </div></div>
+        ${p.address ? `<div class="w"><iframe class="map" loading="lazy" title="Map" src="https://www.google.com/maps?q=${encodeURIComponent(h.name + ', ' + p.address)}&output=embed"></iframe></div>` : ''}</section>
+      <section id="menu" style="background:var(--surface)"><div class="w"><h2>Menu</h2>
+        ${menu.map(c => `<div class="cat"><h3>${esc(c.name)}</h3><div class="dishes">${c.items.map(i => `<div class="dish">
+          ${i.photo ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" loading="lazy">` : ''}
+          <div class="n"><strong><span class="veg${i.veg ? '' : ' non'}"></span>${esc(i.name)}</strong>${i.description ? `<span>${esc(i.description)}</span>` : ''}${i.available ? '' : ' <span class="badge grey">Sold out today</span>'}</div>
+          <div class="p">${money(i.price)}</div></div>`).join('')}</div></div>`).join('')}
+        <p class="muted">Dining in? Scan the QR code on your table to order from your phone.</p></div></section>
+      <footer>© ${new Date().getFullYear()} ${esc(h.name)} · Website & menu by <a href="/">Photographicode</a></footer>
+      ${wa ? `<a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>` : ''}`;
+  } catch (e) {
+    $('#site').innerHTML = `<p style="padding:60px 20px;text-align:center">${esc(e.message)}</p>`;
+  }
+</script>
+</body>
+</html>

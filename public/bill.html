@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="hotel" content="{{SLUG}}">
+<!--SEO-->
+<link rel="stylesheet" href="/assets/base.css">
+<style>
+  body { background: #eceff1; }
+  .bill { width: min(420px, 94vw); margin: 20px auto; background: #fff; color: #111; padding: 24px 22px; border-radius: 10px; box-shadow: 0 10px 30px #0002; font: 14px/1.45 system-ui, sans-serif; }
+  .c { text-align: center; }
+  .bill h1 { font-size: 20px; margin: 0; }
+  .bill .logo { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; margin: 0 auto 8px; }
+  .sm { font-size: 12px; color: #555; }
+  hr { border: 0; border-top: 1px dashed #999; margin: 12px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: #555; font-weight: 600; padding: 4px 0; }
+  td { padding: 3px 0; vertical-align: top; }
+  .r { text-align: right; white-space: nowrap; }
+  .tot td { font-size: 17px; font-weight: 800; padding-top: 6px; }
+  .stamp { display: inline-block; border: 2px solid #1d8a35; color: #1d8a35; font-weight: 800; padding: 2px 10px; border-radius: 6px; transform: rotate(-4deg); }
+  .stamp.due { border-color: #b3261e; color: #b3261e; }
+  .bar { width: min(420px, 94vw); margin: 0 auto 30px; display: flex; gap: 8px; }
+  .bar .btn { flex: 1; }
+  @media print { body { background: #fff; } .bar { display: none; } .bill { box-shadow: none; margin: 0 auto; border-radius: 0; } @page { margin: 8mm; } }
+</style>
+</head>
+<body>
+<div class="bill" id="bill"><p class="c sm">Loading bill…</p></div>
+<div class="bar"><button class="btn primary" onclick="print()">⬇ Save as PDF / Print</button><a class="btn" id="back" href="#">Back to menu</a></div>
+<script type="module">
+  import { $, esc, money, api, applyTheme } from '/assets/ui.js';
+  const slug = $('meta[name=hotel]').content;
+  const q = new URLSearchParams(location.search);
+  const table = q.get('t'), tabId = q.get('tab');
+  $('#back').href = `${location.pathname.startsWith('/b/') ? `/m/${slug}` : '/menu'}?t=${encodeURIComponent(table || '')}`;
+  try {
+    const [{ hotel: h }, { tab }, t] = await Promise.all([api(`/api/public/${slug}`), api(`/api/public/${slug}/tab/${encodeURIComponent(tabId)}?table=${encodeURIComponent(table)}`), api(`/api/public/${slug}/table/${encodeURIComponent(table)}`)]);
+    if (!tab) throw new Error('Bill not found');
+    applyTheme(h.theme);
+    const p = h.profile;
+    const orders = tab.orders.filter(o => o.status !== 'cancelled');
+    const lines = {};
+    for (const o of orders) for (const l of o.lines) { const k = `${l.id}:${l.price}`; (lines[k] ||= { ...l, qty: 0 }).qty += l.qty; }
+    const sub = orders.reduce((s, o) => s + o.subtotal, 0), tax = orders.reduce((s, o) => s + o.tax, 0);
+    const opened = new Date(tab.opened_at.replace(' ', 'T') + 'Z');
+    const billNo = `${opened.toLocaleDateString('en-CA').replaceAll('-', '')}-${tab.id}`;
+    const paidBy = [...new Set(tab.payments.filter(x => x.status === 'paid').map(x => ({ razorpay: 'Online', upi: 'UPI', cash: 'Cash', card: 'Card', demo: 'Demo' }[x.method])))].join(', ');
+    const due = tab.total - tab.paid;
+    document.title = `Bill ${billNo} · ${h.name}`;
+    $('#bill').innerHTML = `<div class="c">${p.logo ? `<img class="logo" src="${esc(p.logo)}" alt="">` : ''}
+        <h1>${esc(p.legal_name || h.name)}</h1>${p.legal_name && p.legal_name !== h.name ? `<div class="sm">${esc(h.name)}</div>` : ''}
+        <div class="sm">${esc(p.address || '')}${p.phone ? `<br>Ph: ${esc(p.phone)}` : ''}</div>
+        <div class="sm">${p.gstin ? `GSTIN: ${esc(p.gstin)}` : ''}${p.gstin && p.fssai ? ' · ' : ''}${p.fssai ? `FSSAI: ${esc(p.fssai)}` : ''}</div>
+        <div style="margin-top:8px;font-weight:700">${tax ? 'TAX INVOICE' : 'BILL'}</div></div><hr>
+      <table class="sm"><tr><td>Bill no: <strong>${billNo}</strong></td><td class="r">${opened.toLocaleDateString('en-IN')} ${opened.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</td></tr>
+        <tr><td>${esc(t.table.label)}</td><td class="r">${orders.length} order${orders.length === 1 ? '' : 's'}</td></tr></table><hr>
+      <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>
+        ${Object.values(lines).map(l => `<tr><td>${esc(l.name)}</td><td class="r">${l.qty}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.qty * l.price)}</td></tr>`).join('')}</tbody></table><hr>
+      <table><tr><td>Sub total</td><td class="r">${money(sub)}</td></tr>
+        ${tax ? `<tr><td>CGST @ ${h.settings.tax_pct / 2}%</td><td class="r">${money(Math.floor(tax / 2))}</td></tr><tr><td>SGST @ ${h.settings.tax_pct / 2}%</td><td class="r">${money(tax - Math.floor(tax / 2))}</td></tr>` : ''}
+        <tr class="tot"><td>Total</td><td class="r">${money(tab.total)}</td></tr></table><hr>
+      <div class="c">${due <= 0 && tab.total ? `<span class="stamp">PAID${paidBy ? ' · ' + esc(paidBy) : ''}</span>` : `<span class="stamp due">DUE ${money(due)}</span>`}
+        <p class="sm" style="margin-top:12px">Thank you for dining with us!${p.review_url ? '<br>Loved it? Review us on Google.' : ''}</p>
+        <p class="sm" style="margin:0;color:#999">Generated by Photographicode · ${esc(h.url)}</p></div>`;
+  } catch (e) { $('#bill').innerHTML = `<p class="c">${esc(e.message)}</p>`; }
+</script>
+</body>
+</html>
