@@ -43,7 +43,7 @@ export function seed({ run, q, hashPw, tx }) {
         address: 'Princess Street, Fort Kochi, Kerala 682001', phone: '+91 98470 00000', whatsapp: '919847000000',
         hours: 'Mon–Sun · 7:30 am – 10:30 pm', instagram: 'kayalkitchen',
       }),
-      JSON.stringify({ payment_mode: 'postpay', tax_pct: 5, allow_cash: true, demo_pay: true, accepting: true }),
+      JSON.stringify({ payment_mode: 'postpay', tax_pct: 5, allow_cash: true, demo_pay: true, accepting: true, upi_id: 'demo@ila', payee: 'Kayal Kitchen (demo)' }), // 'ila' is not a real UPI bank handle: no money can reach anyone
     ).lastInsertRowid);
     run("INSERT INTO users(hotel_id,email,name,pass,role) VALUES(?,?,?,?,'owner')", hid, 'demo@kayal.in', 'Demo Owner', hashPw('kayal1234'));
     for (let i = 1; i <= 8; i++) run('INSERT INTO dtables(hotel_id,label,token) VALUES(?,?,?)', hid, `Table ${i}`, `kayal-t${i}`);

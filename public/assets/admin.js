@@ -10,10 +10,11 @@ dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[
 async function boot() {
   let me;
   try { me = await api('/api/me'); } catch { return login(); }
-  if (me.user.role !== 'super') return login('This account is a restaurant login. Use the platform admin account.');
+  if (!['super', 'demo_super'].includes(me.user.role)) return login('This account is a restaurant login. Use the platform admin account.');
+  const sandbox = me.user.role === 'demo_super';
   root.innerHTML = `<div class="shell"><aside class="side"><a class="brandmark" href="/"><i>P</i> Photographicode</a>
-    <div class="hname"><strong>Platform admin</strong>${esc(me.user.email)}</div>
-    <a class="nav" href="#hotels" data-nav="hotels">Restaurants</a><a class="nav" href="#leads" data-nav="leads">Leads<span class="count" id="leadCount" hidden></span></a>
+    <div class="hname"><strong>${sandbox ? 'Demo super admin' : 'Platform admin'}</strong>${esc(me.user.email)}</div>
+    <a class="nav" href="#hotels" data-nav="hotels">Restaurants</a>${sandbox ? '' : '<a class="nav" href="#leads" data-nav="leads">Leads<span class="count" id="leadCount" hidden></span></a>'}
     <div class="bottom"><a class="nav" href="#" id="logout">↩ Log out</a></div></aside><main class="main" id="main"></main></div>`;
   $('#logout').onclick = safely(async e => { e.preventDefault(); await api('/api/logout', { method: 'POST' }); location.reload(); });
   await load();
@@ -33,7 +34,7 @@ async function load() { D = await api('/api/super/overview'); render(); }
 function render() {
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === tab));
   const newLeads = D.leads.filter(l => l.status === 'new').length;
-  const lc = $('#leadCount'); lc.hidden = !newLeads; lc.textContent = newLeads;
+  const lc = $('#leadCount'); if (lc) { lc.hidden = !newLeads; lc.textContent = newLeads; }
   (tab === 'leads' ? leads : hotels)($('#main'));
 }
 
@@ -41,7 +42,7 @@ function hotels(main) {
   const H = D.hotels;
   const count = s => H.filter(h => h.status === s).length;
   const max = Math.max(1, ...D.daily.map(d => d.gross));
-  main.innerHTML = `<div class="top"><h1>Restaurants</h1><input type="search" id="hs" placeholder="Search…" style="width:200px"><button class="btn primary" id="newH">＋ New restaurant</button></div>
+  main.innerHTML = (D.sandbox ? '<div class="banner">Demo super admin: you see only restaurants made in this demo. Everything here is wiped every night at 3 am.</div>' : '') + `<div class="top"><h1>Restaurants</h1><input type="search" id="hs" placeholder="Search…" style="width:200px"><button class="btn primary" id="newH">＋ New restaurant</button></div>
     <div class="kpis">
       <div class="kpi"><span>Paying (active)</span><strong>${count('active')}</strong></div>
       <div class="kpi"><span>On free trial</span><strong>${count('trial')}</strong></div>
@@ -57,7 +58,7 @@ function hotels(main) {
       const due = h.paid_until && new Date(h.paid_until) < new Date(Date.now() + 5 * 864e5);
       return `<tr data-h="${h.id}"><td><strong>${esc(h.name)}</strong><br><span class="muted small">${esc(h.owner || '')}${h.domain ? ' · ' + esc(h.domain) : ''}</span></td>
       <td><select data-f="status" style="width:auto;min-height:32px">${['trial', 'active', 'suspended'].map(s => `<option ${s === h.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-      <td><select data-f="plan" style="width:auto;min-height:32px">${Object.keys(D.plans).map(p => `<option value="${p}" ${p === h.plan ? 'selected' : ''}>${p} ₹${D.plans[p]}</option>`).join('')}</select></td>
+      <td class="small">${money(D.plans.standard * 100)}/month</td>
       <td><input type="date" data-f="paid_until" value="${esc(h.paid_until || '')}" style="width:auto;min-height:32px">${due ? ' <span class="badge red">due</span>' : ''}</td>
       <td class="num">${h.today}</td><td class="num">${h.orders30}</td><td class="num">${money(h.gmv30)}</td>
       <td>${h.last_order ? ago(h.last_order) : '<span class="muted">never</span>'}</td>
@@ -102,17 +103,24 @@ function newHotel(lead = {}) {
     <div class="grid2"><label>Owner name<input name="ownerName" value="${esc(lead.name || '')}"></label><label>Owner phone<input name="phone" value="${esc(lead.phone || '')}"></label></div>
     <label>Owner login email<input name="email" type="email" required></label>
     <div class="grid2"><label>City<input name="city" value="${esc(lead.city || '')}"></label><label>Number of tables<input name="tables" type="number" min="0" max="100" value="10"></label></div>
-    <label>Plan<select name="plan">${Object.keys(D.plans).map(p => `<option value="${p}" ${p === 'starter' ? 'selected' : ''}>${p} · ₹${D.plans[p]}/month</option>`).join('')}</select></label>
+    <p class="muted small" style="margin:0">One plan: ${money(D.plans.standard * 100)} a month, everything included. 30 days free to start.</p>
     <input type="hidden" name="leadId" value="${esc(lead.id || '')}">
     <button class="btn primary">Create with 30-day free trial</button></form>`);
   $('#nf').onsubmit = safely(async e => {
     e.preventDefault();
-    const r = await api('/api/super/hotels', { body: Object.fromEntries(new FormData(e.target)) });
+    const form = Object.fromEntries(new FormData(e.target));
+    const r = await api('/api/super/hotels', { body: form });
+    const phone = String(form.phone || '').replace(/\D/g, '').replace(/^(?=\d{10}$)/, '91'); // 10-digit Indian mobile -> 91XXXXXXXXXX
     $('#dlgBody').innerHTML = `<div class="dlg-head"><h2>Restaurant created</h2><button class="btn ghost sm" data-x>Close</button></div>
       <p>Send these details to the owner on WhatsApp:</p>
       <textarea readonly rows="7" id="msg">Welcome to Photographicode!\nDashboard: ${location.origin}/dashboard\nLogin: ${r.email}\nPassword: ${r.password}\nYour menu: ${location.origin}/m/${r.slug}\nYour website: ${location.origin}/h/${r.slug}\nPlease change your password after first login.</textarea>
-      <button class="btn primary" id="cp">Copy message</button>`;
+      <div class="row"><button class="btn primary" id="cp">Copy message</button>
+        ${phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent('')}" id="wa">Send on WhatsApp</a>` : ''}
+        <button class="btn ghost" id="od">Open their dashboard</button></div>
+      <p class="muted small">Next: open their dashboard, add dishes, then print table QR codes from Tables &amp; QR.</p>`;
     $('#cp').onclick = () => { navigator.clipboard.writeText($('#msg').value); toast('Copied'); };
+    if ($('#wa')) $('#wa').href = `https://wa.me/${phone}?text=${encodeURIComponent($('#msg').value)}`;
+    $('#od').onclick = safely(async () => { await api(`/api/super/hotels/${r.id}/login`, { method: 'POST' }); window.open('/dashboard', '_blank', 'noopener'); });
     await load();
   });
 }

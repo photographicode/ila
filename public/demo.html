@@ -50,7 +50,7 @@
       <div class="step"><span class="n">2</span><div><h3>Owner orders two dishes</h3><p>The table number is already known from the QR.</p>
         <button class="btn primary sm" data-login="owner">Open owner dashboard</button></div></div>
       <div class="step"><span class="n">3</span><div><h3>The order lands on the screen</h3><p>Live orders shows it within a second. Mark it accepted, then ready.</p>
-        <button class="btn sm" data-login="kitchen">Open kitchen screen</button> <button class="btn sm" data-login="staff">Open waiter tablet</button></div></div>
+        <button class="btn sm" data-login="kitchen">Open kitchen screen</button> <button class="btn sm" data-login="staff">Open waiter tablet</button> <button class="btn sm" data-login="demo_super">Open super admin</button></div></div>
       <div class="step"><span class="n">4</span><div><h3>Guest pays, money goes to the owner</h3><p>UPI straight to their own account. We take 0% commission.</p>
         <p class="say">"No commission on any order, ever."</p></div></div>
       <div class="step"><span class="n">5</span><div><h3>Show Sales reports and Records</h3><p>30 days of sales, every payment, and an audit trail of who changed what. A changed price or a deleted bill cannot hide.</p>
@@ -67,16 +67,17 @@
       <h2 style="font-size:18px">Before each meeting</h2>
       <p>Reset puts back 30 days of sample sales and clears any test orders from the last visit.</p>
       <button class="btn" id="reset">Reset demo</button> <span class="small" id="resetMsg" role="status"></span>
-      <p class="warn" id="remote" hidden style="margin-top:12px">You are on the public link. The login buttons and reset work only on the presenter laptop. Use the logins on the left instead.</p>
+      <p class="warn" id="remote" hidden style="margin-top:12px">Reset works only on the presenter laptop (http://localhost:4000/demo). Everything else here works from any device.</p>
     </section>
   </div>
 </main>
 <script type="module">
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ROLE = { owner: 'Owner', staff: 'Waiter', kitchen: 'Kitchen' };
+const ROLE = { owner: 'Owner', staff: 'Waiter', kitchen: 'Kitchen', demo_super: 'Super admin (demo)' };
+let TOKEN = '';
 async function post(url, body) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Presenter-Token': TOKEN }, body: JSON.stringify(body || {}) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || `Error ${r.status}`);
   return d;
@@ -88,10 +89,11 @@ try {
   $('#qr').src = '/api/qr.svg?text=' + encodeURIComponent(d.table);
   if (d.base.startsWith('https')) $('#wifi').textContent = 'Works on any phone with internet.';
   $('#creds').innerHTML = d.staff.map(s => `<tr><td><strong>${ROLE[s.role]}</strong></td><td>${esc(s.email)}</td><td>${esc(d.password)}</td></tr>`).join('');
-  if (!d.local) { $('#remote').hidden = false; document.querySelectorAll('[data-login], #reset').forEach(b => b.disabled = true); }
+  TOKEN = d.presenter || '';
+  if (!TOKEN) { $('#remote').hidden = false; $('#reset').disabled = true; }
 } catch { $('#url').textContent = 'Could not reach the server. Is it running?'; }
 document.querySelectorAll('[data-login]').forEach(b => b.onclick = async () => {
-  try { await post('/api/demo/login', { role: b.dataset.login }); window.open('/dashboard', '_blank', 'noopener'); }
+  try { await post('/api/demo/login', { role: b.dataset.login }); window.open(b.dataset.login === 'demo_super' ? '/admin' : '/dashboard', '_blank', 'noopener'); }
   catch (e) { alert(e.message); }
 });
 $('#reset').onclick = async () => {

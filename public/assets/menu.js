@@ -296,4 +296,16 @@ document.addEventListener('click', e => {
 $('#q').addEventListener('input', e => { filter.q = e.target.value.trim(); renderChips(); renderList(); });
 $('#vegOnly').addEventListener('change', e => { filter.veg = e.target.checked; renderChips(); renderList(); });
 
-load();
+// Live menu: a price, photo, sold-out or settings change in the dashboard shows here without a reload.
+async function refreshMenu() {
+  const d = await api(`/api/public/${slug}`);
+  H = d.hotel; MENU = d.menu;
+  for (const id of Object.keys(cart)) if (!itemById(id)?.available) delete cart[id];
+  saveCart();
+  renderNotice(); renderChips(); renderList(); renderDock();
+}
+load().then(() => {
+  if (!H) return;
+  const live = new EventSource(`/api/public/${slug}/menu-events`);
+  let t; live.onmessage = () => { clearTimeout(t); t = setTimeout(() => refreshMenu().catch(() => {}), 300); };
+});
