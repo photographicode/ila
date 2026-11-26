@@ -189,7 +189,7 @@ function showTab() {
         ${prepay && !o.paid && o.status === 'awaiting_payment' && !waiting.some(p => p.order_ids.includes(o.id)) ? `<button class="btn primary" data-payorder="${o.id}">Pay ${money(o.total)}</button>` : ''}
       </div>`;
     }).join('')}
-    ${waiting.length ? `<p class="notice" style="margin:0">⏳ Waiting for staff to confirm your ${waiting.map(p => p.method === 'cash' ? 'counter' : 'UPI').join(' & ')} payment of ${money(waiting.reduce((a, p) => a + p.amount, 0))}.</p>` : ''}
+    ${waiting.length ? `<p class="notice" style="margin:0">Waiting for staff to confirm your ${waiting.map(p => p.method === 'cash' ? 'counter' : 'UPI').join(' & ')} payment of ${money(waiting.reduce((a, p) => a + p.amount, 0))}.</p>` : ''}
     <div class="totals"><div><span>Total</span><span>${money(TAB.total)}</span></div><div><span>Paid</span><span>${money(TAB.paid)}</span></div>
       <div class="grand"><span>Balance</span><span>${money(TAB.total - TAB.paid)}</span></div></div>
     <div class="actions">
