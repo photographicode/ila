@@ -5,3 +5,4 @@ data/
 leads/
 *.log
 .playwright-cli/
+.serena/
