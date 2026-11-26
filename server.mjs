@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import os from 'node:os';
-import { resetDemo, DEMO_SLUG, DEMO_STAFF, DEMO_PASSWORD } from './demo.mjs';
+import { resetDemo, DEMO_SLUG, DEMO_STAFF, DEMO_PASSWORD } from './scripts/demo-data.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(ROOT, 'public');
