@@ -49,7 +49,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <nav class="top"><div class="wrap">
   <a class="brandmark" href="/">Photographicode</a><span class="sp"></span>
-  <a class="btn sm primary" href="/#contact">Claim free page</a>
+  <a class="btn sm primary" href="/try">Try ila live</a>
 </div></nav>
 
 <header class="wrap">
@@ -61,7 +61,7 @@
   <section class="owner" aria-label="For owners">
     <div><h2 class="serif">Is your place on this list?</h2>
       <p>Claim it free. We'll add your menu, photos, timings and a WhatsApp button, shoot a 30-second video of your best dish, and help you show up on Google Maps.</p></div>
-    <a class="btn accent" href="/#contact" style="min-height:50px">Claim my free page</a>
+    <a class="btn accent" href="/#contact" style="min-height:50px">Get ila for your restaurant</a>
   </section>
 
   <div class="tools">
@@ -105,10 +105,10 @@ function card(p) {
   const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = [p.cuisine, p.area].filter(Boolean).join(' · ');
   const dir = document.createElement('a'); dir.href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
   dir.target = '_blank'; dir.rel = 'noopener'; dir.textContent = 'Directions →';
-  const claim = document.createElement('a'); claim.className = 'claim btn sm'; claim.href = `/?hotel=${encodeURIComponent(p.name)}#contact`; claim.textContent = 'Owner? Claim free';
+  const claim = document.createElement('a'); claim.className = 'claim btn sm'; claim.href = `/?hotel=${encodeURIComponent(p.name)}#contact`; claim.textContent = 'Owner? Get ila';
   claim.style.background = '#e08a1e1a'; claim.style.color = '#8a5a00'; claim.style.border = '0';
   const acts = document.createElement('div'); acts.className = 'acts'; acts.append(dir, claim);
-  const free = document.createElement('span'); free.className = 'tag'; free.style.background='#e08a1e1a'; free.style.color='#8a5a00'; free.textContent='Free page';
+  const free = document.createElement('span'); free.className = 'tag'; free.style.background='#e08a1e1a'; free.style.color='#8a5a00'; free.textContent='No website yet';
   el.append(tag, h, meta, free, acts);
   return el;
 }
