@@ -1,5 +1,5 @@
 // Owner demo: 30 days of history on first start, reset is repeatable and touches only the demo hotel,
-// demo shortcuts refused through the public tunnel.
+// demo reset needs the presenter token that only this PC gets; demo logins work for anyone.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -40,8 +40,10 @@ test('reset is repeatable and leaves other hotels alone', async () => {
   await call('x', 'POST', '/api/login', { email: 'owner@other.in', password: 'other12345' });
   await call('x', 'PUT', '/api/hotel', { name: 'Other Cafe Renamed' }); // leaves one audit row for Other Cafe
   const mine = (await call('x', 'GET', '/api/records/audit')).body.total;
-  const a = (await call('r', 'POST', '/api/demo/reset')).body;
-  const b = (await call('r', 'POST', '/api/demo/reset')).body;
+  const tok = { 'x-presenter-token': (await call('r', 'GET', '/api/demo/info')).body.presenter };
+  assert.ok(tok['x-presenter-token'], 'this PC gets the presenter token');
+  const a = (await call('r', 'POST', '/api/demo/reset', {}, tok)).body;
+  const b = (await call('r', 'POST', '/api/demo/reset', {}, tok)).body;
   assert.equal(a.orders, b.orders);
   assert.equal(a.audit, b.audit);
   assert.equal((await call('x', 'GET', '/api/records/audit')).body.total, mine);
@@ -50,9 +52,12 @@ test('reset is repeatable and leaves other hotels alone', async () => {
   assert.equal((await call('k', 'POST', '/api/login', { email: 'chef@kayal.in', password: 'kayal1234' })).status, 200);
 });
 
-test('demo shortcuts refused through the public tunnel', async () => {
+test('public visitors can log into demo portals but never reset or get the token', async () => {
   const tunnel = { 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-for': '203.0.113.9' };
-  assert.equal((await call('p', 'POST', '/api/demo/login', { role: 'owner' }, tunnel)).status, 403);
+  for (const role of ['owner', 'staff', 'kitchen', 'demo_super']) assert.equal((await call('p' + role, 'POST', '/api/demo/login', { role }, tunnel)).status, 200, role);
   assert.equal((await call('p', 'POST', '/api/demo/reset', {}, tunnel)).status, 403);
-  assert.equal((await call('p', 'GET', '/api/demo/info', null, tunnel)).body.local, false);
+  assert.equal((await call('p', 'POST', '/api/demo/reset', {}, { ...tunnel, 'x-presenter-token': 'guess' })).status, 403);
+  const info = (await call('p', 'GET', '/api/demo/info', null, tunnel)).body;
+  assert.equal(info.local, false); assert.equal(info.presenter, undefined);
+  assert.equal((await call('l', 'POST', '/api/demo/reset')).status, 403, 'even this PC needs the token (blocks cross-site POSTs)');
 });

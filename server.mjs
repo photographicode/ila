@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import os from 'node:os';
-import { resetDemo, DEMO_SLUG, DEMO_STAFF, DEMO_PASSWORD } from './scripts/demo-data.mjs';
+import { resetDemo, DEMO_SLUG, DEMO_STAFF, DEMO_SUPER, DEMO_PASSWORD } from './scripts/demo-data.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(ROOT, 'public');
@@ -18,7 +18,7 @@ fs.mkdirSync(UPLOADS, { recursive: true });
 const PORT = +process.env.PORT || 4000;
 const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const BASE_HOST = new URL(PUBLIC_URL).hostname;
-const PLAN_PRICE = { menu: 249, starter: 499, pro: 999 }; // ₹ per month, used for MRR in super-admin; 'menu' = view-only menu, no ordering
+const PLAN_PRICE = { standard: 1000 }; // ₹ per month: one plan, everything included (Joel, 26 Nov 2026)
 
 const db = new DatabaseSync(path.join(DATA, 'ila.db'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, hotel_id INTEGER REFERE
 CREATE INDEX IF NOT EXISTS orders_hotel ON orders(hotel_id, created_at);
 CREATE INDEX IF NOT EXISTS orders_tab ON orders(tab_id);
 CREATE INDEX IF NOT EXISTS audit_hotel ON audit(hotel_id, created_at);`);
+// sandbox = hotels made by the public demo super admin; wiped every night
+try { db.exec('ALTER TABLE hotels ADD COLUMN sandbox INTEGER NOT NULL DEFAULT 0'); } catch {}
+db.exec("UPDATE hotels SET plan='standard' WHERE plan<>'standard'"); // one plan now
 
 // ---------- helpers ----------
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -78,7 +81,7 @@ const tx = fn => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); re
 function audit(c, action, entity, entityId = null, before = null, after = null) {
   const u = c?.user || null;
   const hotelId = (u && u.hotel_id) ? u.hotel_id : null;
-  const ip = c?.req?.socket?.remoteAddress || null;
+  const ip = c?.user?.role === 'guest' ? null : (c?.req?.headers?.['cf-connecting-ip'] || c?.req?.socket?.remoteAddress || null);
   const userName = u ? (u.name || u.email || null) : null;
   const role = u ? (u.role || null) : null;
   const userId = u ? (u.id ?? null) : null;
@@ -109,7 +112,7 @@ function readBody(req, limit = 4e6) {
 }
 
 // ---------- realtime (SSE) ----------
-const hubs = { hotel: new Map(), tab: new Map() };
+const hubs = { hotel: new Map(), tab: new Map(), menu: new Map() }; // menu: guests' phones, told when dishes, prices or settings change
 function sse(req, res, map, key) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 3000\n\n');
@@ -122,6 +125,7 @@ function emit(hotelId, tabId, type) {
   const msg = `data: ${JSON.stringify({ type })}\n\n`;
   for (const r of hubs.hotel.get(hotelId) || []) r.write(msg);
   if (tabId) for (const r of hubs.tab.get(tabId) || []) r.write(msg);
+  if (type === 'menu' || type === 'settings') for (const r of hubs.menu.get(hotelId) || []) r.write(msg);
 }
 
 // ---------- auth ----------
@@ -137,7 +141,10 @@ function startSession(res, userId) {
 const staff = c => { need(c.user?.hotel_id, 401, 'Login required'); return c.user; };
 const front = c => { staff(c); need(c.user.role !== 'kitchen', 403, 'Kitchen login cannot handle bills'); return c.user; };
 const owner = c => { staff(c); need(c.user.role === 'owner', 403, 'Owner only'); return c.user; };
-const superU = c => { need(c.user?.role === 'super', 401, 'Super admin login required'); return c.user; };
+const superU = c => { need(['super', 'demo_super'].includes(c.user?.role), 401, 'Super admin login required'); return c.user; };
+const realSuper = c => { need(c.user?.role === 'super', 403, 'Not available in the demo super admin'); return c.user; };
+// The demo super admin only ever sees and changes sandbox hotels.
+const superHotel = (c, id) => { const u = superU(c); const h = hotelById(id); need(h && (u.role === 'super' || h.sandbox), 404, 'Not found'); return h; };
 const failed = new Map(); // ip -> {n, t}  brute-force guard for /api/login
 
 // ---------- domain helpers ----------
@@ -266,6 +273,7 @@ on('GET', '/api/public/:slug/events', ({ params, query, req, res }) => {
   need(tab, 404, 'Unknown tab');
   sse(req, res, hubs.tab, tab.id);
 });
+on('GET', '/api/public/:slug/menu-events', ({ params, req, res }) => sse(req, res, hubs.menu, liveHotel(params.slug).id));
 on('POST', '/api/public/:slug/order', ({ params, body }) => {
   const h = liveHotel(params.slug); const s = J(h.settings);
   need(h.plan !== 'menu', 403, 'Ordering from the table is not enabled here. Please ask a waiter.');
@@ -363,15 +371,18 @@ on('POST', '/api/public/:slug/pay/verify', ({ params, body, req }) => {
 
 // ----- auth -----
 on('POST', '/api/login', ({ body, req, res }) => {
-  const ip = req.socket.remoteAddress; const f = failed.get(ip);
-  need(!(f && f.n >= 10 && Date.now() - f.t < 15 * 6e4), 429, 'Too many attempts. Try again in 15 minutes.');
+  const ip = req.headers['cf-connecting-ip'] || req.socket.remoteAddress; const email = str(body.email).toLowerCase();
+  const key = ip + '|' + email, f = failed.get(key), fi = failed.get(ip);
+  const hot = x => x && Date.now() - x.t < 15 * 6e4;
+  need(!(hot(f) && f.n >= 10) && !(hot(fi) && fi.n >= 100), 429, 'Too many attempts. Try again in 15 minutes.');
   const u = q('SELECT * FROM users WHERE email=?', str(body.email).toLowerCase());
   if (!u || !checkPw(body.password || '', u.pass)) {
-    failed.set(ip, { n: (f && Date.now() - f.t < 15 * 6e4 ? f.n : 0) + 1, t: Date.now() });
+    failed.set(key, { n: (hot(f) ? f.n : 0) + 1, t: Date.now() });
+    failed.set(ip, { n: (hot(fi) ? fi.n : 0) + 1, t: Date.now() });
     audit({ req }, 'login.failed', 'session', null, null, { email: str(body.email).toLowerCase() });
     throw new HttpError(401, 'Wrong email or password');
   }
-  failed.delete(ip);
+  failed.delete(key);
   startSession(res, u.id);
   audit({ user: u, req }, 'login', 'session', u.id, null, null);
   return { role: u.role };
@@ -390,6 +401,7 @@ on('GET', '/api/me', ({ user }) => {
 });
 on('PUT', '/api/password', c => {
   need(c.user, 401, 'Login required');
+  need(!DEMO_STAFF.some(d => d.email === c.user.email) && c.user.email !== DEMO_SUPER.email, 403, 'Demo logins are shared, so their password cannot be changed');
   need(str(c.body.next).length >= 8, 400, 'New password must be at least 8 characters');
   const u = q('SELECT * FROM users WHERE id=?', c.user.id);
   need(checkPw(c.body.current || '', u.pass), 400, 'Current password is wrong');
@@ -411,6 +423,7 @@ on('PUT', '/api/hotel', c => {
   if (b.theme) run('UPDATE hotels SET theme=? WHERE id=?', JSON.stringify(b.theme).slice(0, 4000), h.id);
   if (b.profile) run('UPDATE hotels SET profile=? WHERE id=?', JSON.stringify(b.profile).slice(0, 12000), h.id);
   if (b.domain !== undefined) {
+    need(h.slug !== DEMO_SLUG, 403, 'The demo restaurant cannot change its domain');
     const d = str(b.domain, 120).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || null;
     need(!d || /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d), 400, 'Domain looks wrong (example: menu.myhotel.com)');
     need(!d || !q('SELECT 1 x FROM hotels WHERE domain=? AND id!=?', d, h.id), 409, 'Domain already used by another restaurant');
@@ -427,6 +440,7 @@ on('PUT', '/api/hotel', c => {
       allow_cash: n.allow_cash !== false, accepting: n.accepting !== false,
     };
     if (n.rp_key_secret) s.rp_key_secret = str(n.rp_key_secret, 120);
+    if (h.slug === DEMO_SLUG) for (const k of ['upi_id', 'payee', 'rp_key_id', 'rp_key_secret']) { if (old[k] === undefined) delete s[k]; else s[k] = old[k]; } // demo logins are public: payment details stay fixed
     if (!s.rp_key_id) delete s.rp_key_secret;
     need(!s.upi_id || /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(s.upi_id), 400, 'UPI ID looks wrong (example: myhotel@okaxis)');
     run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify(s), h.id);
@@ -796,30 +810,49 @@ on('GET', '/api/records/dayclose', c => {
 // ---------- owner demo (/demo presenter page) ----------
 // Auto-login and reset only for the demo hotel, and only from this PC or its Wi-Fi: requests through the public
 // tunnel carry forwarding headers and are refused, so strangers on the public link cannot reset the demo.
-const PRIVATE_IP = /^(::1|127\.|::ffff:127\.|10\.|::ffff:10\.|192\.168\.|::ffff:192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::ffff:172\.(1[6-9]|2\d|3[01])\.)/;
-const onSite = req => PRIVATE_IP.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers['cf-connecting-ip'];
+// Reset needs the presenter token, which /api/demo/info hands out only to a browser on this PC (loopback, not via the tunnel).
+// Nobody else on the hotel Wi-Fi or the public link can get it. Demo logins are public on purpose: their password is published.
+const PRESENTER = rand(32);
+const onThisPc = req => /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers['cf-connecting-ip'];
+const presenter = req => { const t = String(req.headers['x-presenter-token'] || ''); return t.length === PRESENTER.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(PRESENTER)); };
 const lanIp = () => Object.values(os.networkInterfaces()).flat()
   .find(i => i && i.family === 'IPv4' && !i.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(i.address))?.address;
 on('GET', '/api/demo/info', ({ req }) => {
   const h = q('SELECT id,name FROM hotels WHERE slug=?', DEMO_SLUG); need(h, 404, 'Demo hotel missing');
-  const local = onSite(req), ip = lanIp();
+  const local = onThisPc(req), ip = lanIp();
   const base = local && ip && !PUBLIC_URL.startsWith('https') ? `http://${ip}:${PORT}` : PUBLIC_URL;
-  return { hotel: h.name, local, base, table: `${base}/m/${DEMO_SLUG}?t=kayal-t5`, staff: DEMO_STAFF.map(({ email, role }) => ({ email, role })), password: DEMO_PASSWORD };
+  return { hotel: h.name, local, presenter: local ? PRESENTER : undefined, base, table: `${base}/m/${DEMO_SLUG}?t=kayal-t5`,
+    staff: [...DEMO_STAFF, DEMO_SUPER].map(({ email, role }) => ({ email, role })), password: DEMO_PASSWORD };
 });
 on('POST', '/api/demo/login', ({ req, res, body }) => {
-  need(onSite(req), 403, 'Demo shortcuts work only on the presenter laptop');
-  const role = ['owner', 'staff', 'kitchen'].includes(body.role) ? body.role : 'owner';
-  const u = q("SELECT u.* FROM users u JOIN hotels h ON h.id=u.hotel_id WHERE h.slug=? AND u.role=? ORDER BY u.id LIMIT 1", DEMO_SLUG, role);
+  const role = ['owner', 'staff', 'kitchen', 'demo_super'].includes(body.role) ? body.role : 'owner';
+  const u = role === 'demo_super' ? q('SELECT * FROM users WHERE email=?', DEMO_SUPER.email)
+    : q("SELECT u.* FROM users u JOIN hotels h ON h.id=u.hotel_id WHERE h.slug=? AND u.role=? ORDER BY u.id LIMIT 1", DEMO_SLUG, role);
   need(u, 404, 'Reset the demo first');
   startSession(res, u.id);
   return { ok: true, role };
 });
 on('POST', '/api/demo/reset', ({ req }) => {
-  need(onSite(req), 403, 'Demo shortcuts work only on the presenter laptop');
-  const out = resetDemo({ q, all, run, tx, hashPw, audit });
+  need(presenter(req), 403, 'Only the presenter laptop can reset the demo');
+  const out = nightlyReset();
   emit(q('SELECT id FROM hotels WHERE slug=?', DEMO_SLUG).id, null, 'settings');
   return { ok: true, ...out };
 });
+function nightlyReset() { // demo restaurant back to its 30-day story; sandbox hotels from the demo super admin removed
+  run('DELETE FROM hotels WHERE sandbox=1');
+  ensureDemoSuper();
+  return resetDemo({ q, all, run, tx, hashPw, audit });
+}
+function ensureDemoSuper() {
+  const u = q('SELECT id FROM users WHERE email=?', DEMO_SUPER.email);
+  if (u) run("UPDATE users SET pass=?, role='demo_super', hotel_id=NULL, name=? WHERE id=?", hashPw(DEMO_PASSWORD), DEMO_SUPER.name, u.id);
+  else run("INSERT INTO users(hotel_id,email,name,pass,role) VALUES(NULL,?,?,?,'demo_super')", DEMO_SUPER.email, DEMO_SUPER.name, hashPw(DEMO_PASSWORD));
+}
+let lastNight = '';
+setInterval(() => { // 3 am local time, once a day
+  const d = new Date(), day = d.toDateString();
+  if (d.getHours() === 3 && lastNight !== day && process.env.NO_DEMO !== '1') { lastNight = day; try { nightlyReset(); } catch (e) { console.error('nightly reset', e); } }
+}, 10 * 6e4).unref();
 on('GET', '/api/staff', c => all('SELECT id,email,name,role FROM users WHERE hotel_id=? ORDER BY id', owner(c).hotel_id));
 on('POST', '/api/staff', c => {
   const u = owner(c); const email = str(c.body.email, 120).toLowerCase();
@@ -841,8 +874,8 @@ on('DELETE', '/api/staff/:id', c => {
 
 // ----- super admin -----
 on('GET', '/api/super/overview', c => {
-  superU(c);
-  const hotels = all(`SELECT h.id,h.slug,h.name,h.domain,h.status,h.plan,h.paid_until,h.created_at,h.settings,
+  const su = superU(c); const sandboxOnly = su.role === 'demo_super';
+  const hotels = all(`SELECT h.id,h.slug,h.name,h.domain,h.status,h.plan,h.paid_until,h.created_at,h.settings,h.sandbox,
       (SELECT email FROM users WHERE hotel_id=h.id AND role='owner' LIMIT 1) owner,
       (SELECT COUNT(*) FROM dtables WHERE hotel_id=h.id) tables,
       (SELECT COUNT(*) FROM items WHERE hotel_id=h.id) items,
@@ -850,13 +883,14 @@ on('GET', '/api/super/overview', c => {
       (SELECT COALESCE(SUM(total),0) FROM orders WHERE hotel_id=h.id AND status!='cancelled' AND created_at>=datetime('now','-30 days')) gmv30,
       (SELECT COUNT(*) FROM orders WHERE hotel_id=h.id AND date(created_at,'localtime')=date('now','localtime')) today,
       (SELECT MAX(created_at) FROM orders WHERE hotel_id=h.id) last_order
-    FROM hotels h ORDER BY h.id DESC`).map(({ settings, ...h }) => ({ ...h, demo_pay: !!J(settings).demo_pay, url: siteUrl(h), menu: menuUrl(h) }));
+    FROM hotels h ${sandboxOnly ? 'WHERE h.sandbox=1' : ''} ORDER BY h.id DESC`).map(({ settings, ...h }) => ({ ...h, demo_pay: !!J(settings).demo_pay, url: siteUrl(h), menu: menuUrl(h) }));
   const daily = all("SELECT date(created_at,'localtime') d, COUNT(*) orders, SUM(total) gross FROM orders WHERE status!='cancelled' AND created_at>=datetime('now','-30 days') GROUP BY d ORDER BY d");
   const mrr = hotels.filter(h => h.status === 'active').reduce((s, h) => s + (PLAN_PRICE[h.plan] || 0), 0);
-  return { hotels, daily, mrr, leads: all('SELECT * FROM leads ORDER BY id DESC LIMIT 200'), plans: PLAN_PRICE };
+  return { hotels, daily: sandboxOnly ? [] : daily, mrr, sandbox: sandboxOnly, leads: sandboxOnly ? [] : all('SELECT * FROM leads ORDER BY id DESC LIMIT 200'), plans: PLAN_PRICE };
 });
 on('POST', '/api/super/hotels', c => {
-  superU(c); const b = c.body;
+  const su = superU(c); const b = c.body; const sandbox = su.role === 'demo_super' ? 1 : 0;
+  need(!sandbox || q('SELECT COUNT(*) n FROM hotels WHERE sandbox=1').n < 30, 429, 'The demo is full for today. It resets every night.');
   const name = str(b.name, 120); need(name, 400, 'Restaurant name required');
   const slug = slugify(b.slug || name); need(slug.length >= 3, 400, 'Short link must be 3+ letters');
   need(!q('SELECT 1 x FROM hotels WHERE slug=?', slug), 409, 'That short link is taken');
@@ -865,42 +899,43 @@ on('POST', '/api/super/hotels', c => {
   const password = str(b.password) || rand(6);
   need(password.length >= 8, 400, 'Password must be at least 8 characters');
   const hid = tx(() => {
-    const id = Number(run(`INSERT INTO hotels(slug,name,status,plan,paid_until,theme,profile,settings) VALUES(?,?,?,?,date('now','+30 days'),?,?,?)`,
-      slug, name, 'trial', PLAN_PRICE[b.plan] ? b.plan : 'starter', JSON.stringify({ preset: 'leaf' }),
+    const id = Number(run(`INSERT INTO hotels(slug,name,status,plan,paid_until,theme,profile,settings,sandbox) VALUES(?,?,?,?,date('now','+30 days'),?,?,?,${sandbox})`,
+      slug, name, 'trial', 'standard', JSON.stringify({ preset: 'leaf' }),
       JSON.stringify({ phone: str(b.phone, 30), address: str(b.city, 120) }), JSON.stringify({ payment_mode: 'postpay', tax_pct: 5, allow_cash: true })).lastInsertRowid);
     run("INSERT INTO users(hotel_id,email,name,pass,role) VALUES(?,?,?,?,'owner')", id, email, str(b.ownerName, 80), hashPw(password));
     const n = Math.min(Math.max(Math.floor(+b.tables) || 0, 0), 100);
     for (let i = 1; i <= n; i++) run('INSERT INTO dtables(hotel_id,label,token) VALUES(?,?,?)', id, `T${i}`, rand(9));
     return id;
   });
-  if (b.leadId) run("UPDATE leads SET status='won' WHERE id=?", +b.leadId);
+  if (b.leadId && !sandbox) run("UPDATE leads SET status='won' WHERE id=?", +b.leadId);
+  audit({ user: { ...su, hotel_id: hid }, req: c.req }, 'hotel.grant', 'hotel', hid, null, { name, slug, owner: email, tables: +b.tables || 0 });
   return { id: hid, slug, email, password };
 });
 on('PUT', '/api/super/hotels/:id', c => {
-  superU(c); const b = c.body; const h = hotelById(+c.params.id); need(h, 404, 'Not found');
+  const b = c.body; const h = superHotel(c, +c.params.id);
   const status = ['trial', 'active', 'suspended'].includes(b.status) ? b.status : h.status;
-  const plan = PLAN_PRICE[b.plan] ? b.plan : h.plan;
+  const plan = 'standard';
   const paid = b.paid_until === undefined ? h.paid_until : (/^\d{4}-\d{2}-\d{2}$/.test(b.paid_until) ? b.paid_until : null);
   run('UPDATE hotels SET status=?, plan=?, paid_until=? WHERE id=?', status, plan, paid, h.id);
   if (b.demo_pay !== undefined) run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify({ ...J(h.settings), demo_pay: !!b.demo_pay }), h.id);
   return { ok: true };
 });
 on('POST', '/api/super/hotels/:id/reset-password', c => {
-  superU(c); const password = rand(6);
+  superHotel(c, +c.params.id); const password = rand(6);
   const r = run("UPDATE users SET pass=? WHERE hotel_id=? AND role='owner'", hashPw(password), +c.params.id);
   need(r.changes, 404, 'No owner');
   return { password, email: q("SELECT email FROM users WHERE hotel_id=? AND role='owner'", +c.params.id).email };
 });
 on('POST', '/api/super/hotels/:id/login', c => { // open the hotel's dashboard for support
-  superU(c); const o = q("SELECT id FROM users WHERE hotel_id=? AND role='owner'", +c.params.id); need(o, 404, 'No owner');
+  superHotel(c, +c.params.id); const o = q("SELECT id FROM users WHERE hotel_id=? AND role='owner'", +c.params.id); need(o, 404, 'No owner');
   startSession(c.res, o.id); return { ok: true };
 });
 on('DELETE', '/api/super/hotels/:id', c => {
-  superU(c); need(c.body.confirm === 'DELETE', 400, 'Type DELETE to confirm');
+  superHotel(c, +c.params.id); need(c.body.confirm === 'DELETE', 400, 'Type DELETE to confirm');
   run('DELETE FROM hotels WHERE id=?', +c.params.id); return { ok: true };
 });
 on('PUT', '/api/super/leads/:id', c => {
-  superU(c); run('UPDATE leads SET status=? WHERE id=?', str(c.body.status, 20), +c.params.id); return { ok: true };
+  realSuper(c); run('UPDATE leads SET status=? WHERE id=?', str(c.body.status, 20), +c.params.id); return { ok: true };
 });
 
 // ---------- pages & static ----------
@@ -961,15 +996,27 @@ function pages(req, res, url) {
     const demo = q("SELECT * FROM hotels WHERE slug='kayal-kitchen'");
     return demo ? sendPage(res, 'paper.html', demo) : notFound(res);
   }
-  const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html', '/demo': 'demo.html' }[p];
+  const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html', '/demo': 'demo.html', '/try': 'try.html' }[p];
   if (fixed) return sendPage(res, fixed);
   notFound(res);
 }
 
+const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob: https:", "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com",
+  "frame-src 'self' https://www.google.com https://api.razorpay.com https://checkout.razorpay.com", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join('; ');
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN'); // no clickjacking; own pages may frame the guest menu preview
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  const https = PUBLIC_URL.startsWith('https');
+  if (https) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  // Public link live: only this PC may use plain http. Anyone else (e.g. on the hotel Wi-Fi) is sent to the https address.
+  if (https && !onThisPc(req) && !req.headers['x-forwarded-for'] && !req.headers['cf-connecting-ip']) {
+    res.writeHead(308, { Location: PUBLIC_URL + req.url }); return res.end();
+  }
   if (url.pathname === '/favicon.ico') {
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
     res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#222"/></svg>');
@@ -1002,6 +1049,7 @@ if (!q("SELECT 1 x FROM users WHERE role='super'")) {
   console.log(`Super admin created: ${email} (password saved in data/ADMIN-LOGIN.txt)`);
 }
 if (process.env.NO_DEMO !== '1' && !q("SELECT 1 x FROM hotels WHERE slug='kayal-kitchen'")) (await import('./seed.mjs')).seed({ run, q, hashPw, tx });
+if (process.env.NO_DEMO !== '1') ensureDemoSuper();
 // A brand-new demo hotel gets 30 days of sample history so the owner dashboard is not empty in a sales meeting.
 if (process.env.NO_DEMO !== '1' && process.env.DEMO_HISTORY !== '0' && !q("SELECT 1 x FROM orders o JOIN hotels h ON h.id=o.hotel_id WHERE h.slug='kayal-kitchen'")) resetDemo({ q, all, run, tx, hashPw, audit });
 

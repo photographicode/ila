@@ -566,7 +566,7 @@ VIEWS.account = async main => {
     <div class="card"><h2>Change your password</h2><form id="cpf" class="row">
       <input name="current" type="password" placeholder="Current password" required style="max-width:200px" autocomplete="current-password">
       <input name="next" type="password" placeholder="New password (8+ chars)" minlength="8" required style="max-width:200px" autocomplete="new-password"><button class="btn">Update</button></form></div>
-    <div class="card"><h2>Plan</h2><p>${esc(ME.hotel.plan === 'pro' ? 'Pro' : 'Starter')} plan · status <span class="badge">${esc(ME.hotel.status)}</span>${ME.hotel.paid_until ? ` · valid until ${esc(ME.hotel.paid_until)}` : ''}</p>
+    <div class="card"><h2>Plan</h2><p>₹1,000/month plan · status <span class="badge">${esc(ME.hotel.status)}</span>${ME.hotel.paid_until ? ` · valid until ${esc(ME.hotel.paid_until)}` : ''}</p>
       <p class="muted small" style="margin:0">To change plan or renew, message Photographicode support on WhatsApp.</p></div>`;
   $('#sf')?.addEventListener('submit', safely(async e => { e.preventDefault(); await api('/api/staff', { body: Object.fromEntries(new FormData(e.target)) }); toast('Staff added'); go('account'); }));
   $$('[data-sdel]').forEach(b => b.onclick = safely(async () => { if (!confirm('Remove this staff login?')) return; await api(`/api/staff/${b.dataset.sdel}`, { method: 'DELETE' }); go('account'); }));

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Try ila · pick a portal · Photographicode</title>
+<meta name="description" content="Try the ila QR menu and table ordering system live: guest menu, waiter tablet, kitchen screen, owner dashboard and super admin, all on one live demo restaurant.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<style>
+  main { max-width: 1080px; margin: 0 auto; padding: clamp(24px, 5vw, 56px) clamp(16px, 4vw, 32px) 56px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand i { font-style: normal; width: 32px; height: 32px; border-radius: 8px; background: var(--brand); color: #fff; display: grid; place-items: center; }
+  h1 { font-size: clamp(28px, 5vw, 44px); letter-spacing: -.02em; margin: 20px 0 8px; }
+  .lead { font-size: clamp(16px, 2.2vw, 19px); color: var(--muted); max-width: 720px; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: grid; gap: 10px; align-content: start; }
+  .card h2 { font-size: 20px; margin: 0; }
+  .card p { margin: 0; color: var(--muted); }
+  .who { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .card .btn { justify-self: start; min-height: 44px; margin-top: 6px; }
+  .tip { margin-top: 28px; background: var(--soft); border-radius: var(--radius); padding: 18px 20px; font-size: 15px; }
+  .tip ol { margin: 8px 0 0; padding-left: 20px; } .tip li { margin: 4px 0; }
+  .creds { font-size: 14px; color: var(--muted); margin-top: 18px; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 6px; }
+  #err { color: #8a1d14; min-height: 1.4em; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><i>P</i> Photographicode · ila</a>
+  <h1>Try it live: pick a portal</h1>
+  <p class="lead">Every portal runs on the same live restaurant, <strong>Kayal Kitchen</strong>. Place an order as a guest and watch it appear on the waiter, kitchen and owner screens within a second.</p>
+
+  <div class="grid">
+    <section class="card"><span class="who">Guest</span><h2>Order from the table</h2>
+      <p>The menu a guest sees after scanning the table QR. No app, no login.</p>
+      <a class="btn primary" href="/m/kayal-kitchen?t=kayal-t5" target="_blank" rel="noopener">Open guest menu</a></section>
+    <section class="card"><span class="who">Waiter</span><h2>Waiter tablet</h2>
+      <p>Take orders for a table, answer "call waiter", collect cash or UPI.</p>
+      <button class="btn" data-role="staff">Open as waiter</button></section>
+    <section class="card"><span class="who">Kitchen</span><h2>Kitchen screen</h2>
+      <p>New orders arrive live. Mark them cooking, ready and served.</p>
+      <button class="btn" data-role="kitchen">Open as kitchen</button></section>
+    <section class="card"><span class="who">Owner</span><h2>Owner dashboard</h2>
+      <p>Edit the menu and photos, tables and QR codes, sales reports, and Records &amp; audit.</p>
+      <button class="btn" data-role="owner">Open as owner</button></section>
+    <section class="card"><span class="who">Super admin</span><h2>Grant restaurants</h2>
+      <p>Add a new restaurant in one form and send the owner their login on WhatsApp. Demo copy: it only sees restaurants made here and is wiped every night.</p>
+      <button class="btn" data-role="demo_super">Open as super admin</button></section>
+  </div>
+  <p id="err" role="status"></p>
+
+  <div class="tip"><strong>See changes travel between portals</strong>
+    <ol>
+      <li>Open the <strong>guest menu</strong> on your phone and the <strong>owner</strong> or <strong>kitchen</strong> portal on a laptop.</li>
+      <li>Order two dishes on the phone. They appear on the laptop straight away.</li>
+      <li>On the laptop, mark a dish sold out or change a price. The phone menu updates by itself.</li>
+    </ol>
+    <p class="small muted" style="margin:10px 0 0">One browser holds one login at a time, so open staff portals on different devices (or a private window) to use two at once.</p>
+  </div>
+  <p class="creds">Prefer typing? All demo logins use password <code>kayal1234</code>: owner <code>demo@kayal.in</code>, waiter <code>ravi@kayal.in</code>, kitchen <code>chef@kayal.in</code>, super admin <code>admin@demo.ila</code>. Demo data only; payments in the demo move no money.</p>
+</main>
+<script type="module">
+document.querySelectorAll('[data-role]').forEach(b => b.onclick = async () => {
+  const err = document.getElementById('err'); err.textContent = '';
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/demo/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: b.dataset.role }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Error ${r.status}`);
+    location.href = b.dataset.role === 'demo_super' ? '/admin' : '/dashboard';
+  } catch (e) { err.textContent = `Could not open that portal: ${e.message}`; b.disabled = false; }
+});
+</script>
+</body>
+</html>

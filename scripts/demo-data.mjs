@@ -8,6 +8,8 @@ export const DEMO_STAFF = [ // shown on /demo; demo-only accounts
   { email: 'chef@kayal.in', name: 'Chef Suma', role: 'kitchen' },
 ];
 export const DEMO_PASSWORD = 'kayal1234';
+// Public sandbox super admin: sees and grants only sandbox hotels, wiped nightly (server.mjs nightlyReset).
+export const DEMO_SUPER = { email: 'admin@demo.ila', name: 'Demo super admin', role: 'demo_super' };
 
 function rng(seed) { // mulberry32
   return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -38,7 +40,7 @@ export function resetDemo({ q, all, run, tx, hashPw, audit }) {
       users[u.role] = q('SELECT id,hotel_id,email,name,role FROM users WHERE email=?', u.email);
     }
     run('UPDATE items SET available=1 WHERE hotel_id=?', h.id);
-    run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify({ ...s, demo_pay: true, accepting: true }), h.id);
+    run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify({ ...s, demo_pay: true, accepting: true, upi_id: 'demo@ila', payee: 'Kayal Kitchen (demo)' }), h.id); // fake UPI handle, see seed.mjs
 
     const now = new Date();
     const trail = []; // written in time order at the end, so the hash chain and the audit view read chronologically

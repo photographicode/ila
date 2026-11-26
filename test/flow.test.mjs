@@ -44,8 +44,8 @@ test('guest orders twice, staff runs the table, guest pays, reports add up', asy
   assert.equal((await call('g', 'POST', '/api/public/kayal-kitchen/order', { table: 'kayal-t2', items: [{ id: a.id, qty: 1 }] })).status, 409);
   await call('s', 'PUT', `/api/items/${a.id}/available`, { available: true });
 
-  // UPI is not configured on the demo -> 400; demo pay settles and closes the tab (postpay)
-  assert.equal((await call('g', 'POST', '/api/public/kayal-kitchen/pay', { table: 'kayal-t2', method: 'upi' })).status, 400);
+  // demo pay settles and closes the tab (postpay); the demo's UPI handle demo@ila is deliberately fake
+  assert.equal((await call('g', 'GET', '/api/public/kayal-kitchen')).body.hotel.settings.upi_id, 'demo@ila');
   assert.equal((await call('g', 'POST', '/api/public/kayal-kitchen/pay', { table: 'kayal-t2', method: 'demo' })).body.status, 'paid');
   const done = (await call('g', 'GET', `/api/public/kayal-kitchen/tab/${o1.body.tabId}?table=kayal-t2`)).body.tab;
   assert.equal(done.status, 'closed');
