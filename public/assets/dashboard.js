@@ -443,7 +443,7 @@ VIEWS.look = async main => {
         ${['logo', 'cover'].map(k => `<div class="photo-pick">${profile[k] ? `<img src="${esc(profile[k])}" alt="">` : `<span class="ph">No ${k}</span>`}
           <div class="row"><label class="btn sm">Upload ${k}<input type="file" accept="image/*" class="sr" data-up="${k}"></label>${profile[k] ? `<button class="btn sm ghost" data-rm="${k}">Remove</button>` : ''}</div></div>`).join('')}
       </div><p class="muted small" style="margin:8px 0 0">Tip: a wide photo of your best dish or your dining room works best as the cover.</p></div>
-    </div><div class="phone"><iframe id="pv" title="Guest menu preview" src="${esc(HOTEL.menuUrl)}?preview=1"></iframe></div></div>`;
+    </div><div class="phone"><iframe id="pv" title="Guest menu preview" src="/m/${esc(ME.hotel.slug)}?preview=1"></iframe></div></div>`;
     $$('[data-preset]').forEach(b => b.onclick = () => { theme = { preset: b.dataset.preset, layout: theme.layout }; draw(); });
     $$('[data-c]').forEach(i => i.oninput = () => { theme[i.dataset.c] = i.value; });
     $('#font').onchange = e => { theme.font = e.target.value; };

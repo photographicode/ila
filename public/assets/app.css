@@ -90,7 +90,9 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 .preset .sw { display: flex; gap: 4px; margin-bottom: 6px; }
 .preset .sw i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid #0001; }
 .appearance { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-.phone { width: 360px; height: 720px; border: 10px solid #111; border-radius: 40px; overflow: hidden; background: #111; position: sticky; top: 16px; }
+@media (max-width: 1180px) { .appearance { grid-template-columns: minmax(0, 1fr); } .appearance .phone { position: static; margin: 0 auto; } }
+label.btn { position: relative; overflow: hidden; } /* keeps the hidden file input inside the button */
+.phone { width: min(360px, 100%); height: 720px; border: 10px solid #111; border-radius: 40px; overflow: hidden; background: #111; position: sticky; top: 16px; }
 .phone iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
 .colors label { display: flex; align-items: center; gap: 8px; }
@@ -137,3 +139,12 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
   table.t.staff .badge { white-space: normal; }
 }
 @media print { .side, .top .btn { display: none; } .shell { display: block; } }
+
+/* Phones: dish name gets its own full line; price, sold-out switch and buttons sit on the line below. */
+@media (max-width: 600px) {
+  .irow { flex-wrap: wrap; row-gap: 6px; column-gap: 4px; padding: 8px; }
+  .irow .nm { flex: 1 1 calc(100% - 100px); }
+  .irow .nm strong { flex-wrap: wrap; }
+  .irow > strong { margin-left: 8px; margin-right: auto; }
+  .irow .iconbtn { padding: 0 4px; }
+}
