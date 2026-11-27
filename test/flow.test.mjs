@@ -101,6 +101,11 @@ test('BUG-8: handle bill URL without tab parameter (latest bill or clear message
   assert.equal(pageWithLatest.status, 200);
   const htmlLatest = await pageWithLatest.text();
   assert.match(htmlLatest, /Sub total/);
+  // Rendering reads the full /table/ body shape (t.table.label). Narrowing t to
+  // tableRes.table makes every bill page render a raw TypeError instead of the bill,
+  // and static matches like /Sub total/ still pass — guard the shape explicitly.
+  assert.match(htmlLatest, /const t = tableRes;/);
+  assert.doesNotMatch(htmlLatest, /const t = tableRes\.table;/);
 
   // Without tab parameter and no bill exists for table (kayal-t8 settled/closed or fresh table), shows message and disables print
   const pageNoBill = await fetch(`${BASE}/b/kayal-kitchen?t=kayal-t8`);
@@ -160,4 +165,28 @@ test('super admin onboards a restaurant whose owner is isolated from the demo', 
   assert.equal((await call('g', 'GET', '/api/tls-ok?domain=menu.seabreeze.in')).status, 200);
   await call('a', 'PUT', `/api/super/hotels/${c.body.id}`, { status: 'suspended' });
   assert.equal((await call('g', 'GET', '/api/public/sea-breeze-cafe')).status, 403);
+});
+
+test('BUG-1: guest bill uses real hotel identity and omits fake GST/FSSAI', async () => {
+  // The seeded profile must not carry fake legal IDs (Kayal Foods (Demo) / GSTIN / FSSAI).
+  const pub = (await call('g', 'GET', '/api/public/kayal-kitchen')).body.hotel;
+  const p = pub.profile || {};
+  assert.equal(pub.name, 'Kayal Kitchen');
+  assert.equal(p.legal_name, undefined, 'profile must not carry a fake legal_name');
+  assert.equal(p.gstin, undefined, 'profile must not carry a fake GSTIN');
+  assert.equal(p.fssai, undefined, 'profile must not carry a fake FSSAI');
+
+  // A paid bill on a table renders and uses the real hotel identity, not fake legal IDs.
+  await call('s', 'POST', '/api/login', { email: 'demo@kayal.in', password: 'kayal1234' });
+  const item = (await call('g', 'GET', '/api/public/kayal-kitchen')).body.menu[0].items[0];
+  const o = await call('g', 'POST', '/api/public/kayal-kitchen/order', { table: 'kayal-t8', items: [{ id: item.id, qty: 1 }] });
+  assert.equal(o.status, 200);
+  assert.equal((await call('g', 'POST', '/api/public/kayal-kitchen/pay', { table: 'kayal-t8', method: 'demo' })).body.status, 'paid');
+  const res = await fetch(`${BASE}/b/kayal-kitchen?t=kayal-t8&tab=${o.body.tabId}`, { headers: { cookie: jar.g || '' } });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Save as PDF/);
+  assert.ok(!html.includes('Kayal Foods (Demo)'), 'bill must not show fake legal name');
+  assert.ok(!html.includes('32AAAAA0000A1Z5'), 'bill must not show fake GSTIN');
+  assert.ok(!html.includes('11300000000000'), 'bill must not show fake FSSAI');
 });
