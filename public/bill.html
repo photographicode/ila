@@ -42,7 +42,7 @@
       api(`/api/public/${slug}/table/${encodeURIComponent(table)}`),
       tabId ? api(`/api/public/${slug}/tab/${encodeURIComponent(tabId)}?table=${encodeURIComponent(table)}`) : Promise.resolve(null)
     ]);
-    const t = tableRes.table;
+    const t = tableRes;
     const tab = tabId ? tabRes.tab : tableRes.tab;
     if (!tab || !tab.orders || tab.orders.filter(o => o.status !== 'cancelled').length === 0) {
       throw new Error('No bill found for this table');
