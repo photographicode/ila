@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Field app · Photographicode</title>
+<title>Field app · ILA by Photographicode</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#141311">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,8 +63,8 @@
   </div>
   <div id="list"></div>
   <div class="tools">
-    <button id="print">🖨️ Print leave-behind cards (shown list)</button>
-    <button id="export">⬇️ Export visits (CSV)</button>
+    <button id="print">Print leave-behind cards (shown list)</button>
+    <button id="export">Export visits (CSV)</button>
   </div>
   <p style="color:var(--muted);font-size:13px">Visit status and notes are saved on this phone only. Export now and then as a backup.</p>
 </div>
@@ -72,13 +72,13 @@
 
 <script type="module">
 const KEY = 'pc:field:v1';
-const STATUSES = { new: 'Not visited', visited: 'Visited', interested: 'Interested', signed: 'Signed ✅', no: 'Not now' };
+const STATUSES = { new: 'Not visited', visited: 'Visited', interested: 'Interested', signed: 'Signed', no: 'Not now' };
 const store = JSON.parse(localStorage.getItem(KEY) || '{}'); // slug -> { s, note, at }
 const save = () => localStorage.setItem(KEY, JSON.stringify(store));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const cafes = await (await fetch('cafes.json')).json();
+const cafes = await (await fetch('/field/cafes.json')).json();
 const link = c => `${location.origin}/demo/${c.slug}/`;
-const msg = c => `Namaskaram! 🙏 I made a sample QR menu for ${c.name}. Guests scan, order from the table and pay by UPI to you, 0% commission.\n\nSee it here: ${link(c)}\n\nFree Google page and a free 30-sec video too. – Joel, Photographicode`;
+const msg = c => `Namaskaram! I made a sample QR menu for ${c.name}. Guests scan, order from the table and pay by UPI to you, 0% commission.\n\nSee it here: ${link(c)}\n\nFree Google page and a free 30-sec video too. – Joel, ILA by Photographicode`;
 const f = { q: '', area: '', s: '' };
 const st = c => store[c.slug]?.s || 'new';
 const areas = [...new Set(cafes.map(c => c.area))];
@@ -129,7 +129,7 @@ document.getElementById('q').oninput = e => { f.q = e.target.value; render(); };
 document.getElementById('print').onclick = () => {
   document.getElementById('cards').innerHTML = shown.map(c => `<div class="card"><img src="/demo/${esc(c.slug)}/qr.svg" alt="">
     <div><h2>${esc(c.name)}</h2><p>Your QR menu is ready. Scan to try it: order a dish and see what your guests will see.</p>
-    <p class="ml" lang="ml">നിങ്ങളുടെ മെനു തയ്യാർ. സ്കാൻ ചെയ്യൂ.</p><p style="margin-top:2mm"><b>Photographicode</b> · WhatsApp 80754 11602</p></div></div>`).join('');
+    <p class="ml" lang="ml">നിങ്ങളുടെ മെനു തയ്യാർ. സ്കാൻ ചെയ്യൂ.</p><p style="margin-top:2mm"><b>ILA by Photographicode</b> · WhatsApp 80754 11602</p></div></div>`).join('');
   Promise.all([...document.querySelectorAll('#cards img')].map(i => i.decode().catch(() => {}))).then(() => print());
 };
 document.getElementById('export').onclick = () => {

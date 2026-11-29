@@ -63,9 +63,9 @@
         <h1>${esc(h.name)}</h1>${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}
         <div class="meta">${[p.cuisine, p.price_range, p.hours].filter(Boolean).map(esc).join(' · ')}</div>
         <div class="cta"><a class="btn primary" href="#menu">See menu</a>
-          ${tel ? `<a class="btn light" href="tel:${esc(tel)}">📞 Call</a>` : ''}
-          ${maps ? `<a class="btn light" href="${esc(maps)}" target="_blank" rel="noopener">📍 Directions</a>` : ''}
-          ${p.review_url ? `<a class="btn light" href="${esc(p.review_url)}" target="_blank" rel="noopener">★ Review us</a>` : ''}</div></div></header>
+          ${tel ? `<a class="btn light" href="tel:${esc(tel)}">Call</a>` : ''}
+          ${maps ? `<a class="btn light" href="${esc(maps)}" target="_blank" rel="noopener">Directions</a>` : ''}
+          ${p.review_url ? `<a class="btn light" href="${esc(p.review_url)}" target="_blank" rel="noopener">Review us</a>` : ''}</div></div></header>
       <section><div class="w two">
         <div><h2>About us</h2><p class="about">${esc(p.about || `Welcome to ${h.name}.`)}</p></div>
         <div class="info">
@@ -82,8 +82,8 @@
           <div class="n"><strong><span class="veg${i.veg ? '' : ' non'}"></span>${esc(i.name)}</strong>${i.description ? `<span>${esc(i.description)}</span>` : ''}${i.available ? '' : ' <span class="badge grey">Sold out today</span>'}</div>
           <div class="p">${money(i.price)}</div></div>`).join('')}</div></div>`).join('')}
         <p class="muted">Dining in? Scan the QR code on your table to order from your phone.</p></div></section>
-      <footer>© ${new Date().getFullYear()} ${esc(h.name)} · Website & menu by <a href="/">Photographicode</a></footer>
-      ${wa ? `<a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>` : ''}`;
+      <footer>© ${new Date().getFullYear()} ${esc(h.name)} · Website & menu by <a href="/">ILA by Photographicode</a></footer>
+      ${wa ? `<a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" style="font-size:14px;font-weight:700">Chat</a>` : ''}`;
   } catch (e) {
     $('#site').innerHTML = `<p style="padding:60px 20px;text-align:center">${esc(e.message)}</p>`;
   }

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Photographicode · ila — QR menu and table ordering for Kerala restaurants, ₹1,000/month</title>
+<title>ILA by Photographicode — QR menu and table ordering for Kerala restaurants, ₹1,000/month</title>
 <meta name="description" content="QR menu and table ordering for Kerala restaurants. Guests order and pay by UPI from the table, straight to you, 0% commission. Kitchen and waiter screens, reports and an audit trail. One plan: ₹1,000 a month.">
-<meta property="og:title" content="Photographicode · ila — QR menu and table ordering, ₹1,000/month">
+<meta property="og:title" content="ILA by Photographicode — QR menu and table ordering, ₹1,000/month">
 <meta property="og:description" content="Guests order and pay by UPI from the table. You keep every rupee. One plan: ₹1,000 a month.">
 <meta name="theme-color" content="#141311">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +30,7 @@
   nav.top a.l { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; }
   nav.top a.l:hover { color: var(--text); }
   nav.top .sp { flex: 1; }
-  @media (max-width: 860px) { nav.top a.l { display: none; } }
+  @media (max-width: 860px) { nav.top a.l { display: none; } nav.top .wrap { gap: 10px; height: auto; min-height: 56px; padding: 10px 0; flex-wrap: wrap; } nav.top .btn.sm { padding: 8px 12px; font-size: 13px; white-space: nowrap; } }
 
   .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 36px 0 80px; }
   .hero h1 { font-size: clamp(46px, 7vw, 96px); font-weight: 800; margin: 0 0 18px; }
@@ -117,8 +117,8 @@
   .calc { background: #fff1e4; border: 1px solid #f2d2b4; border-radius: 30px; padding: clamp(24px, 4vw, 40px); display: grid; grid-template-columns: 1.2fr .8fr; gap: 30px; align-items: center; margin-top: 14px; }
   .calc .big { font: 800 clamp(44px, 5vw, 64px)/1 var(--display); color: var(--brand); letter-spacing: -.03em; }
   @media (max-width: 760px) { .calc { grid-template-columns: 1fr; } }
-  .cmpwrap { margin-top: 14px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 8px 14px; }
-  .cmp { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .cmpwrap { margin-top: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 8px 14px; }
+  .cmp { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; }
   .cmp th, .cmp td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); }
   .cmp tr:last-child td { border-bottom: 0; }
   .cmp th:nth-child(2), .cmp td:nth-child(2) { background: #1f6f4a12; }
@@ -203,11 +203,11 @@
   <h2>Step one is getting found. We do it for free.</h2>
   <p class="sub">You cook. We make sure people nearby know you exist. No contract, no card. If it does not bring you guests, you have lost nothing.</p>
   <div class="bento">
-    <div class="wide hl"><b>🔎</b><h3>Your own page on Google</h3><p>Menu, photos, timings, map and a WhatsApp button at a link you can share. Listed in our Discover Kochi guide too.</p></div>
-    <div class="wide"><b>🧾</b><h3>Every rupee on record</h3><p>Every payment and every change to prices or bills is logged with who did it. Close the day in one click.</p></div>
-    <div><b>📱</b><h3>QR menu on every table</h3><p>Your colours, your dishes. Change prices or mark sold-out from your phone.</p></div>
-    <div><b>📍</b><h3>Google Maps, fixed</h3><p>Hours, phone, photos and menu link, so "cafe near me" finds you.</p></div>
-    <div><b>⭐</b><h3>More Google reviews</h3><p>Happy guests get a one-tap link to review you after they pay.</p></div>
+    <div class="wide hl"><h3>Your own page on Google</h3><p>Menu, photos, timings, map and a WhatsApp button at a link you can share. Listed in our Discover Kochi guide too.</p></div>
+    <div class="wide"><h3>Every rupee on record</h3><p>Every payment and every change to prices or bills is logged with who did it. Close the day in one click.</p></div>
+    <div><h3>QR menu on every table</h3><p>Your colours, your dishes. Change prices or mark sold-out from your phone.</p></div>
+    <div><h3>Google Maps, fixed</h3><p>Hours, phone, photos and menu link, so "cafe near me" finds you.</p></div>
+    <div><h3>More Google reviews</h3><p>Happy guests get a one-tap link to review you after they pay.</p></div>
   </div>
 </div></section>
 
@@ -232,9 +232,9 @@
     <div><strong>Pays your way</strong><span>UPI to your own account, or cash at the counter. Before or after the meal.</span></div>
   </div>
   <div class="modes">
-    <div><h3>🍛 Eat first, pay later</h3><p class="muted">For dine-in restaurants. Guests keep ordering.</p>
+    <div><h3>Eat first, pay later</h3><p class="muted">For dine-in restaurants. Guests keep ordering.</p>
       <ol><li>Starters, mains, dessert: one table bill.</li><li>Tap "Pay bill", or "Ask for bill" to call the waiter.</li><li>Pay by UPI or at the counter. The table clears itself.</li></ol></div>
-    <div><h3>☕ Pay first, then we cook</h3><p class="muted">For cafés, juice shops, food courts.</p>
+    <div><h3>Pay first, then we cook</h3><p class="muted">For cafés, juice shops, food courts.</p>
       <ol><li>Guest orders and pays by UPI right away.</li><li>Only paid orders reach the kitchen.</li><li>No bill chasing, no walk-outs.</li></ol></div>
   </div>
 </div></section>
@@ -245,9 +245,9 @@
     <p class="muted" style="margin:0;font-size:18px">Your billing software does billing. We do the guest side: the menu, the table order, the Google page and the video. Nothing to remove, no new machine. Paying for a QR add-on elsewhere? We give you free months until that plan ends (up to 6).</p>
   </div>
   <div class="bento">
-    <div><b>⚡</b><h3>Menu import in minutes</h3><p>Export from Petpooja or Excel, or send a photo. We type it in.</p></div>
-    <div><b>📲</b><h3>Use the tablets you have</h3><p>Any phone, tablet or old laptop with a browser becomes the kitchen screen.</p></div>
-    <div><b>🔓</b><h3>Your data is yours</h3><p>Download your menu and every order as Excel, any time. No exit fee.</p></div>
+    <div><h3>Menu import in minutes</h3><p>Export from Petpooja or Excel, or send a photo. We type it in.</p></div>
+    <div><h3>Use the tablets you have</h3><p>Any phone, tablet or old laptop with a browser becomes the kitchen screen.</p></div>
+    <div><h3>Your data is yours</h3><p>Download your menu and every order as Excel, any time. No exit fee.</p></div>
   </div>
   <div class="calc">
     <div><h3 style="font-size:26px;margin-top:0">What do you pay for QR ordering now?</h3>
@@ -257,11 +257,11 @@
         <label>Online / QR orders per month (₹ value)<input type="number" id="cGmv" value="150000" min="0" step="1000"></label>
         <label>Add-ons / month (₹)<input type="number" id="cAdd" value="0" min="0"></label>
       </div></div>
-    <div><p class="muted" style="margin:0">With Photographicode (₹1,000) you save</p><div class="big" id="cSave">₹0</div><p class="muted" id="cYear" style="margin:8px 0 0"></p></div>
+    <div><p class="muted" style="margin:0">With ILA (₹1,000) you save</p><div class="big" id="cSave">₹0</div><p class="muted" id="cYear" style="margin:8px 0 0"></p></div>
   </div>
   <div class="cmpwrap">
     <table class="cmp">
-      <thead><tr><th></th><th>Photographicode</th><th>Typical POS suite</th><th>Commission apps</th></tr></thead>
+      <thead><tr><th></th><th>ILA</th><th>Typical POS suite</th><th>Commission apps</th></tr></thead>
       <tbody>
         <tr><td>Price</td><td><b>₹1,000/month, one plan</b></td><td>About ₹7.5k–₹15k/yr + add-ons, quote-based</td><td>~3% per order + subscription</td></tr>
         <tr><td>Contract</td><td><b>Monthly, cancel any time</b></td><td>Usually annual, paid upfront</td><td>Varies</td></tr>
@@ -279,7 +279,7 @@
   <h2>Simple pricing. No commission.</h2>
   <p class="sub">One price: ₹1,000 a month. No setup fee, no commission, no contract.</p>
   <div class="prices" style="grid-template-columns:minmax(0,520px);justify-content:center">
-    <div class="price hot"><h3>ila · everything included</h3><p class="muted" style="margin:0">One plan for every restaurant</p>
+    <div class="price hot"><h3>ILA · everything included</h3><p class="muted" style="margin:0">One plan for every restaurant</p>
       <div class="amt">₹1,000<small> /month</small></div>
       <ul><li>QR menu with your photos and theme</li><li>Order from the table, live kitchen and waiter screens</li><li>Payments straight to your UPI, cash or Razorpay</li><li>Sales reports, Records &amp; audit trail, staff logins</li><li>Your own website and domain</li><li>We set up your menu for you</li></ul>
       <a class="btn" href="#contact">Get started</a></div>
@@ -301,8 +301,8 @@
 <section class="wrap" id="contact" style="padding-bottom:40px"><div class="contact">
   <div><h2 style="font-size:clamp(34px,4.6vw,56px)">Get your restaurant live this week.</h2>
     <p class="sub">Leave your number. We visit or call, show you the demo with your own menu, and set everything up free.</p>
-    <p><a class="btn accent" id="waBtn" href="#" target="_blank" rel="noopener" hidden>💬 Chat on WhatsApp</a>
-      <a class="btn" href="tel:+918075411602">📞 Call us</a></p>
+    <p><a class="btn accent" id="waBtn" href="#" target="_blank" rel="noopener" hidden>Chat on WhatsApp</a>
+      <a class="btn" href="tel:+918075411602">Call us</a></p>
     <p class="muted small" style="margin:4px 0 12px">We reply within 1 working day and visit within a week. No card, no contract.</p></div>
   <form id="leadForm">
     <label>Your name<input name="name" maxlength="80" autocomplete="name"></label>
@@ -317,7 +317,7 @@
 </div></section>
 </main>
 
-<footer class="site"><div class="wrap"><span>© <span id="yr"></span> Photographicode · Kochi, Kerala</span><a href="#pricing">Pricing</a><a href="/kochi">Discover Kochi</a><a href="/dashboard">Restaurant login</a><a href="/h/kayal-kitchen">Sample restaurant website</a></div></footer>
+<footer class="site"><div class="wrap"><span>© <span id="yr"></span> ILA by Photographicode · Kochi, Kerala</span><a href="#pricing">Pricing</a><a href="/kochi">Discover Kochi</a><a href="/dashboard">Restaurant login</a><a href="/h/kayal-kitchen">Sample restaurant website</a></div></footer>
 
 <div class="mobile-cta" hidden id="mCta"><a class="btn primary" href="/try">Try it live →</a></div>
 <script>if (matchMedia('(max-width:760px)').matches) document.getElementById('mCta').hidden = false;</script>
@@ -326,7 +326,7 @@
 <script type="module">
   import { api, toast, safely } from '/assets/ui.js';
   const WHATSAPP = ''; // your business WhatsApp number with country code, e.g. '919800000000'
-  if (WHATSAPP) { const b = document.getElementById('waBtn'); b.hidden = false; b.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi, I want to know about Photographicode QR menu for my restaurant')}`; }
+  if (WHATSAPP) { const b = document.getElementById('waBtn'); b.hidden = false; b.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi, I want to know about ILA by Photographicode for my restaurant')}`; }
   document.getElementById('yr').textContent = new Date().getFullYear();
   const calc = () => {
     const v = id => Math.max(0, +document.getElementById(id).value || 0);
@@ -350,7 +350,7 @@
   document.getElementById('leadForm').onsubmit = safely(async e => {
     e.preventDefault();
     await api('/api/leads', { body: Object.fromEntries(new FormData(e.target)) });
-    e.target.innerHTML = '<h3 style="color:#fff">Thank you! 🙏</h3><p style="color:#d6ebdf">We will call you within one working day.</p>';
+    e.target.innerHTML = '<h3 style="color:#fff">Thank you!</h3><p style="color:#d6ebdf">We will call you within one working day.</p>';
     toast('Request sent');
   });
 </script>
