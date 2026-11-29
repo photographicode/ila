@@ -395,7 +395,7 @@ on('POST', '/api/logout', (c) => {
   return { ok: true };
 });
 on('GET', '/api/me', ({ user }) => {
-  need(user, 401, 'Not logged in');
+  if (!user) return { user: null }; // logged-out check: 200 so login screens log no console error
   const h = user.hotel_id && hotelById(user.hotel_id);
   return { user, hotel: h && { id: h.id, slug: h.slug, name: h.name, status: h.status, plan: h.plan, paid_until: h.paid_until, url: siteUrl(h), menuUrl: menuUrl(h) } };
 });

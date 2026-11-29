@@ -18,6 +18,7 @@ const ROLE = { owner: 'Owner', staff: 'Waiter / cashier', kitchen: 'Kitchen' };
 // ---------- boot / login ----------
 async function boot() {
   try { ME = await api('/api/me'); } catch { return loginView(); }
+  if (!ME.user) return loginView();
   if (!ME.hotel) { location.href = '/admin'; return; }
   shell(); go(view); connect();
 }

@@ -10,6 +10,7 @@ dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[
 async function boot() {
   let me;
   try { me = await api('/api/me'); } catch { return login(); }
+  if (!me.user) return login();
   if (!['super', 'demo_super'].includes(me.user.role)) return login('This account is a restaurant login. Use the platform admin account.');
   const sandbox = me.user.role === 'demo_super';
   root.innerHTML = `<div class="shell"><aside class="side"><a class="brandmark" href="/"><i>P</i> Photographicode</a>
