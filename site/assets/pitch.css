@@ -69,7 +69,7 @@ main { width: min(1180px, 92vw); margin: 0 auto; }
 .paid .tag { background: #ffffff26; color: #fff; }
 .offer h2 { font-size: clamp(32px, 3.6vw, 46px); margin-bottom: 14px; }
 .free ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 17px; }
-.free li::before { content: '✓'; color: var(--brand); font-weight: 800; margin-right: 10px; }
+.free li::before { content: '•'; color: var(--brand); font-weight: 800; margin-right: 10px; }
 .price { font: 800 64px/1 var(--display); margin: 6px 0 12px; letter-spacing: -.03em; }
 .price s { font-size: 28px; opacity: .55; font-weight: 600; margin-right: 6px; }
 .price small { font: 500 16px var(--body); opacity: .85; margin-left: 4px; letter-spacing: 0; }

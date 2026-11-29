@@ -6,7 +6,7 @@
   const money = p => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const label = { placed: 'New', accepted: 'Cooking', ready: 'Ready', served: 'Served', awaiting_payment: 'Awaiting payment' };
-  const REQ = { water: '💧 Table 3 wants water', bill: '🧾 Table 3 asked for the bill', waiter: '🙋 Table 3 is calling a waiter' };
+  const REQ = { water: 'Table 3 wants water', bill: 'Table 3 asked for the bill', waiter: 'Table 3 is calling a waiter' };
   const notes = [];
   let audio;
   const ring = () => { // two-tone ping; skipped silently if the browser blocks audio
@@ -22,7 +22,7 @@
   };
   new BroadcastChannel(`ila-demo-${slug}`).onmessage = ({ data: m }) => {
     if (m.kind === 'request') notes.unshift(REQ[m.req] || REQ.waiter);
-    if (m.kind === 'payment') notes.unshift(m.method === 'demo' ? `✅ Table 3 paid ${money(m.amount)} by UPI` : `💵 Table 3 will pay ${money(m.amount)} at the counter`);
+    if (m.kind === 'payment') notes.unshift(m.method === 'demo' ? `Table 3 paid ${money(m.amount)} by UPI` : `Table 3 will pay ${money(m.amount)} at the counter`);
     if (m.kind === 'order' || m.kind === 'request') ring();
     const orders = (m.tab?.orders || []).slice().reverse();
     box.innerHTML = notes.slice(0, 3).map(t => `<div class="ticket req">${esc(t)}</div>`).join('') + orders.map(o => `
