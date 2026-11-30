@@ -106,9 +106,9 @@ function render() {
         <a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp${c.phone ? '' : ' (pick contact)'}</a>
         ${c.maps ? `<a href="${esc(c.maps)}" target="_blank" rel="noopener">Map</a>` : ''}
         <button data-copy>Copy link</button>
-        <select data-st aria-label="Visit status">${Object.entries(STATUSES).map(([v, t]) => `<option value="${v}"${st(c) === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <select data-st id="st-${esc(c.slug)}" name="st-${esc(c.slug)}" aria-label="Visit status" autocomplete="off">${Object.entries(STATUSES).map(([v, t]) => `<option value="${v}"${st(c) === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
       </div>
-      <input class="note" data-note value="${esc(r.note || '')}" placeholder="Note: owner name, phone, Petpooja?, call back when…" aria-label="Note">
+      <input class="note" data-note id="note-${esc(c.slug)}" name="note-${esc(c.slug)}" value="${esc(r.note || '')}" placeholder="Note: owner name, phone, Petpooja?, call back when…" aria-label="Note" autocomplete="off">
     </div>`;
   }).join('') || '<p>No cafés match.</p>';
 }
