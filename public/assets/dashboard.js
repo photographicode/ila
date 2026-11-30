@@ -563,7 +563,7 @@ VIEWS.account = async main => {
       <form id="sf" class="row" style="margin-top:12px"><input name="name" placeholder="Name" style="max-width:160px"><input name="email" type="email" placeholder="Email" required style="max-width:220px">
         <input name="password" type="password" placeholder="Password (8+ chars)" minlength="8" required style="max-width:200px" autocomplete="new-password"><select name="role" style="max-width:180px"><option value="staff">Waiter / cashier</option><option value="kitchen">Kitchen (chef screen)</option></select><button class="btn">Add staff</button></form></div>` : ''}
     ${isOwner() ? `<div class="card"><h2>Your data is yours</h2><p class="muted small">Download everything any time: no lock-in, no exit fee.</p>
-      <div class="row"><a class="btn" href="/api/export/menu.csv">⬇ Menu (CSV)</a><a class="btn" href="/api/export/orders.csv">⬇ All orders (CSV)</a></div></div>` : ''}
+      <div class="row"><a class="btn" href="/api/export/menu.csv">Menu (CSV)</a><a class="btn" href="/api/export/orders.csv">All orders (CSV)</a></div></div>` : ''}
     <div class="card"><h2>Change your password</h2><form id="cpf" class="row">
       <input name="current" type="password" placeholder="Current password" required style="max-width:200px" autocomplete="current-password">
       <input name="next" type="password" placeholder="New password (8+ chars)" minlength="8" required style="max-width:200px" autocomplete="new-password"><button class="btn">Update</button></form></div>
@@ -599,7 +599,7 @@ async function renderRecTransactions(box) {
     <label class="small">Method<select id="rm" style="width:auto"><option value="">All</option><option>cash</option><option>card</option><option>upi</option><option>demo</option><option>razorpay</option></select></label>
     <label class="small">Status<select id="rs" style="width:auto"><option value="">All</option><option>paid</option><option>claimed</option><option>created</option><option>rejected</option></select></label>
     <button class="btn sm" id="rload">Apply</button>
-    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">⬇ CSV</a></div></div>
+    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">CSV</a></div></div>
     <div id="rtotals"></div><div class="card scroll" id="rtable"></div>`;
   const load = safely(async () => {
     const params = new URLSearchParams({ from: $('#rf').value, to: $('#rt').value });
@@ -624,7 +624,7 @@ async function renderRecAudit(box) {
     <label class="small">User<input type="text" id="au" placeholder="name or id" style="width:140px"></label>
     <label class="small">Action<input type="text" id="aa" placeholder="item.update" style="width:140px"></label>
     <button class="btn sm" id="aload">Apply</button>
-    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">⬇ CSV</a></div></div>
+    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">CSV</a></div></div>
     <div id="achain" class="card" style="margin-bottom:12px">Checking chain…</div>
     <div class="card scroll" id="atable"></div>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" id="aprev">← Prev</button><span class="muted small" id="apage"></span><button class="btn sm" id="anext">Next →</button></div>`;
