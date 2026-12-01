@@ -1,6 +1,8 @@
 # QR Launch — docs/launch
 
-**Goal:** first PAYING café for Photographicode by **31 Dec 2026**, recurring revenue before April 2027.
+**Product name:** ILA by Photographicode (short form: ILA). Use this in titles, footers, the deck and all owner-facing copy. Older docs say "ila" or "Photographicode QR menu" — those mean the same product.
+
+**Goal:** first PAYING café for ILA by Photographicode by **31 Dec 2026**, recurring revenue before April 2027.
 
 ## Five-line summary
 - Positioning: exposure first — free Google page, free QR menu, free 30-second promo reel (shot by Joel), Google Maps listing fix. Paid upgrade = table ordering.
