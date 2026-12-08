@@ -1,5 +1,7 @@
 # Competitor teardown — DotPe, Petpooja, Zomato/Swiggy (Kerala)
 
+> **Superseded on 8 Dec 2026 by V1 pricing.** One plan: ILA Restaurant, ₹999/month per outlet, 7-day free trial with no card, no commission, cancel any time. The first 10 customers keep ₹999 for 12 months. No GST is charged. Older prices below (₹299, ₹499, annual plans, pay-after-orders) are kept only as history; do not quote them. See `docs/v1/README.md`.
+
 **For:** Joel / Photographicode launch · **By:** Echo (CMO) · **Date:** 11 Nov 2026
 **Scope:** how each won Kerala/small-café attention, where they leave gaps, and the 5 moves we copy or beat, ranked by speed to first rupee.
 

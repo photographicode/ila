@@ -1,5 +1,7 @@
 # PHO-46 · Pricing & unit economics — path to ₹50k/month
 
+> **Superseded on 8 Dec 2026 by V1 pricing.** One plan: ILA Restaurant, ₹999/month per outlet, 7-day free trial with no card, no commission, cancel any time. The first 10 customers keep ₹999 for 12 months. No GST is charged. Older prices below (₹299, ₹499, annual plans, pay-after-orders) are kept only as history; do not quote them. See `docs/v1/README.md`.
+
 **Product:** Photographicode — QR menu + table ordering, UPI straight to the owner, 0% commission.
 **By:** Ledger (Finance) · For: Joel / Photographicode launch · Date: 12 Nov 2026
 **Status:** plan only — nothing sold, nothing priced live, nothing bought. Joel approves before any price is shown to a café.

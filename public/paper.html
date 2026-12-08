@@ -10,7 +10,7 @@
 <style>
   /* Printable paper menu generated from the live digital menu, for guests who prefer paper. */
   body { background: #ddd; }
-  .sheet { width: 210mm; min-height: 297mm; margin: 10mm auto; padding: 14mm 14mm 10mm; background: #fff; color: #1a1a1a; box-shadow: 0 6px 30px #0003; }
+  .sheet { width: 210mm; max-width: 100%; min-height: 297mm; margin: 10mm auto; padding: 14mm 14mm 10mm; background: #fff; color: #1a1a1a; box-shadow: 0 6px 30px #0003; }
   header { text-align: center; border-bottom: 3px double var(--brand); padding-bottom: 6mm; margin-bottom: 6mm; }
   header img { width: 22mm; height: 22mm; object-fit: cover; border-radius: 4mm; margin: 0 auto 3mm; }
   header h1 { font-size: 30px; color: var(--brand); margin: 0; font-family: var(--font); }
@@ -26,11 +26,12 @@
   footer { display: flex; align-items: center; gap: 6mm; border-top: 1px solid #ccc; margin-top: 6mm; padding-top: 5mm; font-size: 12px; color: #444; }
   footer img { width: 26mm; height: 26mm; }
   .bar { text-align: center; margin: 10px; }
+  @media screen and (max-width: 600px) { .sheet { padding: 8mm 6mm; } .cols { columns: 1; } .it .n { min-width: 0; overflow-wrap: anywhere; } }
   @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .bar { display: none; } @page { size: A4; margin: 0; } }
 </style>
 </head>
 <body>
-<div class="bar"><button class="btn primary" onclick="print()">🖨 Print / Save as PDF</button></div>
+<div class="bar"><button class="btn primary" onclick="print()">Print / Save as PDF</button></div>
 <div class="sheet" id="sheet"><p>Loading…</p></div>
 <script type="module">
   import { $, esc, money, api, applyTheme } from '/assets/ui.js';

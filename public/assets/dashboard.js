@@ -14,10 +14,15 @@ const isOwner = () => ME.user.role === 'owner';
 const isChef = () => ME.user.role === 'kitchen';
 const allowed = n => isOwner() || (!n[3] && (!isChef() || ['live', 'menu', 'account'].includes(n[0])));
 const ROLE = { owner: 'Owner', staff: 'Waiter / cashier', kitchen: 'Kitchen' };
+const day = ms => new Date(+ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const planLine = b => !b ? '' : b.state === 'trial' ? `free trial, ${b.days_left} day${b.days_left === 1 ? '' : 's'} left` : b.state === 'paid' ? `paid until ${day(b.until)}${b.cancelling ? ' (cancelled)' : ''}`
+  : b.state === 'expired' ? 'trial ended: ordering paused until you subscribe' : 'billed by arrangement';
 
 // ---------- boot / login ----------
 async function boot() {
   try { ME = await api('/api/me'); } catch { return loginView(); }
+  if (!ME.user) return loginView();
+  if (ME.needs_onboarding) { location.href = '/onboarding'; return; } // verified owner without a restaurant yet
   if (!ME.hotel) { location.href = '/admin'; return; }
   shell(); go(view); connect();
 }
@@ -46,6 +51,7 @@ function shell() {
       <div class="bottom">
         <a class="nav" href="${esc(h.menuUrl)}" target="_blank" rel="noopener">Open guest menu</a>
         <a class="nav" href="${esc(h.url)}" target="_blank" rel="noopener">Open website</a>
+        ${isOwner() ? '<a class="nav" href="/billing">Billing</a><a class="nav" href="/onboarding?step=3">Print table QR sheet</a>' : ''}
         <a class="nav" href="#" id="logout"><span aria-hidden="true">↩</span>Log out</a>
       </div></aside><main class="main" id="main"></main></div>`;
   $('#logout').onclick = safely(async e => { e.preventDefault(); await api('/api/logout', { method: 'POST' }); location.reload(); });
@@ -57,7 +63,11 @@ function go(v) {
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
   const main = $('#main');
   main.innerHTML = '<p class="muted">Loading…</p>';
-  const banner = ME.hotel.status === 'trial' ? `<div class="banner">Free trial${ME.hotel.paid_until ? ` until ${new Date(ME.hotel.paid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}. Everything is unlocked.</div>`
+  const bill = ME.hotel.billing || {};
+  const banner = bill.state === 'expired' ? `<div class="banner red">${esc(bill.reminder?.text || 'Your free trial has ended.')} <a href="/billing">Subscribe</a></div>`
+    : bill.state === 'trial' ? `<div class="banner${bill.reminder?.level === 'urgent' ? ' red' : ''}">${bill.reminder ? esc(bill.reminder.text) : `Free trial, ${bill.days_left} day${bill.days_left === 1 ? '' : 's'} left. Everything is unlocked.`} <a href="/billing">Billing</a></div>`
+    : bill.state === 'paid' && bill.reminder ? `<div class="banner red">${esc(bill.reminder.text)} <a href="/billing">Billing</a></div>`
+    : ME.hotel.status === 'trial' ? `<div class="banner">Free trial${ME.hotel.paid_until ? ` until ${new Date(ME.hotel.paid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}. Everything is unlocked.</div>`
     : ME.hotel.status === 'suspended' ? '<div class="banner red">Your account is paused, so guests cannot open the menu. Please contact Photographicode support.</div>' : '';
   VIEWS[v](main).then(() => banner && main.insertAdjacentHTML('afterbegin', banner)).catch(e => { main.innerHTML = `<div class="banner red">${esc(e.message)}</div>`; });
 }
@@ -562,12 +572,12 @@ VIEWS.account = async main => {
       <form id="sf" class="row" style="margin-top:12px"><input name="name" placeholder="Name" style="max-width:160px"><input name="email" type="email" placeholder="Email" required style="max-width:220px">
         <input name="password" type="password" placeholder="Password (8+ chars)" minlength="8" required style="max-width:200px" autocomplete="new-password"><select name="role" style="max-width:180px"><option value="staff">Waiter / cashier</option><option value="kitchen">Kitchen (chef screen)</option></select><button class="btn">Add staff</button></form></div>` : ''}
     ${isOwner() ? `<div class="card"><h2>Your data is yours</h2><p class="muted small">Download everything any time: no lock-in, no exit fee.</p>
-      <div class="row"><a class="btn" href="/api/export/menu.csv">⬇ Menu (CSV)</a><a class="btn" href="/api/export/orders.csv">⬇ All orders (CSV)</a></div></div>` : ''}
+      <div class="row"><a class="btn" href="/api/export/menu.csv">Menu (CSV)</a><a class="btn" href="/api/export/orders.csv">All orders (CSV)</a><a class="btn" href="/api/export/restaurant.json">Everything (JSON)</a></div></div>` : ''}
     <div class="card"><h2>Change your password</h2><form id="cpf" class="row">
       <input name="current" type="password" placeholder="Current password" required style="max-width:200px" autocomplete="current-password">
       <input name="next" type="password" placeholder="New password (8+ chars)" minlength="8" required style="max-width:200px" autocomplete="new-password"><button class="btn">Update</button></form></div>
-    <div class="card"><h2>Plan</h2><p>₹1,000/month plan · status <span class="badge">${esc(ME.hotel.status)}</span>${ME.hotel.paid_until ? ` · valid until ${esc(ME.hotel.paid_until)}` : ''}</p>
-      <p class="muted small" style="margin:0">To change plan or renew, message Photographicode support on WhatsApp.</p></div>`;
+    <div class="card"><h2>Plan</h2><p>ILA Restaurant · ₹999/month per outlet · ${esc(planLine(ME.hotel.billing))}</p>
+      <p class="muted small" style="margin:0">${isOwner() ? '<a href="/billing">Open Billing</a> to subscribe, cancel or download your data.' : 'The owner manages billing.'}</p></div>`;
   $('#sf')?.addEventListener('submit', safely(async e => { e.preventDefault(); await api('/api/staff', { body: Object.fromEntries(new FormData(e.target)) }); toast('Staff added'); go('account'); }));
   $$('[data-sdel]').forEach(b => b.onclick = safely(async () => { if (!confirm('Remove this staff login?')) return; await api(`/api/staff/${b.dataset.sdel}`, { method: 'DELETE' }); go('account'); }));
   $('#cpf').onsubmit = safely(async e => { e.preventDefault(); await api('/api/password', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) }); toast('Password changed'); e.target.reset(); });
@@ -598,7 +608,7 @@ async function renderRecTransactions(box) {
     <label class="small">Method<select id="rm" style="width:auto"><option value="">All</option><option>cash</option><option>card</option><option>upi</option><option>demo</option><option>razorpay</option></select></label>
     <label class="small">Status<select id="rs" style="width:auto"><option value="">All</option><option>paid</option><option>claimed</option><option>created</option><option>rejected</option></select></label>
     <button class="btn sm" id="rload">Apply</button>
-    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">⬇ CSV</a></div></div>
+    <a class="btn sm" id="rcsv" href="/api/export/transactions.csv" target="_blank">CSV</a></div></div>
     <div id="rtotals"></div><div class="card scroll" id="rtable"></div>`;
   const load = safely(async () => {
     const params = new URLSearchParams({ from: $('#rf').value, to: $('#rt').value });
@@ -623,7 +633,7 @@ async function renderRecAudit(box) {
     <label class="small">User<input type="text" id="au" placeholder="name or id" style="width:140px"></label>
     <label class="small">Action<input type="text" id="aa" placeholder="item.update" style="width:140px"></label>
     <button class="btn sm" id="aload">Apply</button>
-    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">⬇ CSV</a></div></div>
+    <a class="btn sm" id="acsv" href="/api/export/audit.csv" target="_blank">CSV</a></div></div>
     <div id="achain" class="card" style="margin-bottom:12px">Checking chain…</div>
     <div class="card scroll" id="atable"></div>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" id="aprev">← Prev</button><span class="muted small" id="apage"></span><button class="btn sm" id="anext">Next →</button></div>`;
