@@ -90,7 +90,7 @@ dialog.sheet[open] { animation: up .22s ease-out; }
 [data-neu] .item { border: 0; box-shadow: var(--raise); }
 [data-neu] .chips { border: 0; background: var(--bg); }
 [data-neu] .chips button { border: 0; background: var(--bg); box-shadow: var(--raise-sm); }
-[data-neu] .chips button.on { box-shadow: var(--press); background: var(--bg); color: var(--brand); }
+[data-neu] .chips button.on { box-shadow: var(--press); background: var(--bg); color: var(--text); text-decoration: underline 2px var(--brand); text-underline-offset: 5px; } /* brand-coloured text fell below 4.5:1 on light themes */
 [data-neu] .add { border: 0; background: var(--bg); box-shadow: var(--raise-sm); }
 [data-neu] .pic .ph { background: var(--bg); box-shadow: var(--press); }
 [data-neu] .tabbtn, [data-neu] .payopt, [data-neu] .order { border: 0; background: var(--bg); box-shadow: var(--raise-sm); }
