@@ -81,3 +81,11 @@ test('only a charge grants paid time: authorised, pending or unpaid payloads nev
     assert.equal(patchFromSubscription({}, sub, ev).current_period_end, undefined, JSON.stringify([sub, ev]));
   assert.equal(patchFromSubscription({}, { status: 'active', current_end: e, paid_count: 1 }, null).current_period_end, e * 1000, 'a fetched, paid, active subscription counts');
 });
+
+test('a lapsed paid plan says the subscription ended, not the trial', () => {
+  const h = { ...trial, current_period_end: T0 + 40 * DAY };
+  const ent = entitlement(h, T0 + 41 * DAY);
+  assert.deepEqual([ent.state, ent.was_paid], ['expired', true]);
+  assert.match(reminderFor(ent).text, /subscription has ended/);
+  assert.match(reminderFor(entitlement(trial, T0 + 8 * DAY)).text, /free trial has ended/);
+});
