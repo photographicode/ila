@@ -45,8 +45,12 @@ function hotels(main) {
   const max = Math.max(1, ...D.daily.map(d => d.gross));
   main.innerHTML = (D.sandbox ? '<div class="banner">Demo super admin: you see only restaurants made in this demo. Everything here is wiped every night at 3 am.</div>' : '') + `<div class="top"><h1>Restaurants</h1><input type="search" id="hs" placeholder="Search…" autocomplete="off" style="width:200px"><button class="btn primary" id="newH">＋ New restaurant</button></div>
     <div class="kpis">
-      <div class="kpi"><span>Paying (active)</span><strong>${count('active')}</strong></div>
-      <div class="kpi"><span>On free trial</span><strong>${count('trial')}</strong></div>
+      <div class="kpi"><span>Paying now</span><strong>${H.filter(h => h.billing?.state === 'paid').length}</strong></div>
+      <div class="kpi"><span>In free trial</span><strong>${D.lifecycle?.in_trial ?? count('trial')}</strong></div>
+      <div class="kpi"><span>Trial ended, not paid</span><strong>${D.lifecycle?.expired ?? 0}</strong></div>
+      <div class="kpi"><span>Trial conversion</span><strong>${D.lifecycle?.conversion_pct ?? 0}%</strong></div>
+      <div class="kpi"><span>Cancelled / cancelling</span><strong>${D.lifecycle?.cancelling_or_cancelled ?? 0}</strong></div>
+      <div class="kpi"><span>Payment failed</span><strong>${D.lifecycle?.payment_failed ?? 0}</strong></div>
       <div class="kpi"><span>Paused</span><strong>${count('suspended')}</strong></div>
       <div class="kpi"><span>MRR (your income / month)</span><strong>₹${D.mrr.toLocaleString('en-IN')}</strong></div>
       <div class="kpi"><span>Orders · last 30 days</span><strong>${H.reduce((s, h) => s + h.orders30, 0).toLocaleString('en-IN')}</strong></div>
@@ -54,12 +58,12 @@ function hotels(main) {
     </div>
     <div class="card"><h2>Orders across all restaurants · 30 days</h2>${D.daily.length ? `<div class="bars">${D.daily.map(d => `<div style="height:${d.gross / max * 100}%" title="${d.d}: ${d.orders} orders, ${money(d.gross)}"></div>`).join('')}</div>
       <div class="bars-x">${D.daily.map(d => `<span>${d.d.slice(8)}</span>`).join('')}</div>` : '<p class="muted">No orders yet.</p>'}</div>
-    <div class="card scroll"><table class="t" id="ht"><thead><tr><th>Restaurant</th><th>Status</th><th>Plan</th><th>Paid until</th><th class="num">Today</th><th class="num">Orders 30d</th><th class="num">Sales 30d</th><th>Last order</th><th>Setup</th><th></th></tr></thead><tbody>
+    <div class="card scroll"><table class="t" id="ht"><thead><tr><th>Restaurant</th><th>Status</th><th>Billing</th><th>Paid until</th><th class="num">Today</th><th class="num">Orders 30d</th><th class="num">Sales 30d</th><th>Last order</th><th>Setup</th><th></th></tr></thead><tbody>
     ${H.map(h => {
       const due = h.paid_until && new Date(h.paid_until) < new Date(Date.now() + 5 * 864e5);
       return `<tr data-h="${h.id}"><td><strong>${esc(h.name)}</strong><br><span class="muted small">${esc(h.owner || '')}${h.domain ? ' · ' + esc(h.domain) : ''}</span></td>
       <td><select data-f="status" name="status" autocomplete="off" style="width:auto;min-height:32px">${['trial', 'active', 'suspended'].map(s => `<option ${s === h.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-      <td class="small">${money(D.plans.standard * 100)}/month</td>
+      <td class="small">${esc(h.billing?.state || '')}${h.billing?.days_left ? ` · ${h.billing.days_left}d left` : ''}<br><span class="muted">${money(D.plans.standard * 100)}/month</span></td>
       <td><input type="date" data-f="paid_until" name="paid_until" autocomplete="off" value="${esc(h.paid_until || '')}" style="width:auto;min-height:32px">${due ? ' <span class="badge red">due</span>' : ''}</td>
       <td class="num">${h.today}</td><td class="num">${h.orders30}</td><td class="num">${money(h.gmv30)}</td>
       <td>${h.last_order ? ago(h.last_order) : '<span class="muted">never</span>'}</td>
@@ -81,10 +85,21 @@ function hotels(main) {
   $$('[data-more]').forEach(b => b.onclick = () => more(H.find(h => h.id === +b.dataset.more)));
 }
 function more(h) {
-  openDlg(esc(h.name), `<p class="muted small" style="margin:0">Joined ${esc(h.created_at.slice(0, 10))} · short link <span class="code">${esc(h.slug)}</span></p>
+  const dt = ms => ms ? new Date(+ms).toLocaleString('en-IN') : '—';
+  openDlg(esc(h.name), `<p class="muted small" style="margin:0">Joined ${esc(h.created_at.slice(0, 10))} · short link <span class="code">${esc(h.slug)}</span>${h.self_signup ? ' · self sign-up' : ''}</p>
+    <table class="t small"><tbody>
+      <tr><td>Billing state</td><td>${esc(h.billing?.state || '')}</td></tr><tr><td>Trial</td><td>${dt(h.trial_started_at)} to ${dt(h.trial_ends_at)}</td></tr>
+      <tr><td>Subscription</td><td>${esc(h.subscription_status || '—')} · payment ${esc(h.payment_status || '—')} · ${esc(h.plan_code || '')}</td></tr>
+      <tr><td>Paid period / renewal</td><td>${dt(h.current_period_start)} to ${dt(h.current_period_end)}</td></tr>
+      <tr><td>Cancellation</td><td>${h.cancel_at_period_end ? 'at period end' : h.cancelled_at ? 'cancelled ' + dt(h.cancelled_at) : '—'}</td></tr>
+      <tr><td>Launch price lock</td><td>${dt(h.launch_locked_until)}</td></tr><tr><td>Last activity</td><td>${esc(h.last_activity || '—')}</td></tr></tbody></table>
+    ${D.sandbox ? '' : `<label class="check"><input type="checkbox" id="exempt" name="exempt" autocomplete="off" ${h.billing_exempt ? 'checked' : ''}> Billed by arrangement (no trial limits, not counted in MRR)</label>
+    <button class="btn" id="ext">Extend trial by 7 days</button>`}
     <label class="check"><input type="checkbox" id="demo" name="demo" autocomplete="off" ${h.demo_pay ? 'checked' : ''}> Allow demo (test) payments on this menu</label>
     <button class="btn" id="rp">Reset owner password</button>
     <button class="btn danger" id="del">Delete restaurant and all its data…</button>`);
+  $('#exempt')?.addEventListener('change', safely(async e => { await api(`/api/super/hotels/${h.id}`, { method: 'PUT', body: { billing_exempt: e.target.checked } }); toast('Saved'); await load(); }));
+  $('#ext')?.addEventListener('click', safely(async () => { await api(`/api/super/hotels/${h.id}`, { method: 'PUT', body: { extend_trial_days: 7 } }); toast('Trial extended'); dlg.close(); await load(); }));
   $('#demo').onchange = safely(async e => { await api(`/api/super/hotels/${h.id}`, { method: 'PUT', body: { demo_pay: e.target.checked } }); toast('Saved'); await load(); });
   $('#rp').onclick = safely(async () => {
     if (!confirm('Generate a new password for the owner?')) return;

@@ -6,7 +6,7 @@
 
 ## Five-line summary
 - Positioning: exposure first — free Google page, free QR menu, free 30-second promo reel (shot by Joel), Google Maps listing fix. Paid upgrade = table ordering.
-- Founding offer: first 25 cafés get month 1 free, then ₹299/month for life (normal ₹499).
+- Offer: Every café gets 7 days free (no card), then ₹999/month per outlet. The first 10 restaurants keep ₹999 for 12 months.
 - Ground rules: no contacting businesses, no public posting, no spending money, no new accounts. Joel does all visits/calls.
 - Outputs live in `ila-menu/docs/launch/`, one file per child issue, merged into this README.
 - Progress tracked on Paperclip issue PHO-41, updated daily.
@@ -20,9 +20,9 @@ Joel lives in Chottanikkara. The target list is `leads/first-visits.csv` — 152
 2. Mid-morning visit window (café owners are freer between breakfast and lunch rush): walk in, lead with "free page on Google + free 30-second reel", not software.
 3. Leave the A5 one-pager (QR to the demo menu) + a WhatsApp note for the owner.
 4. Late afternoon: log each visit — interested / not interested / asked to come back — and book return visits for anyone who said "tell me more".
-5. Friday: review the week, identify cafés warm to the free page, those become the founding-offer pipeline for December.
+5. Friday: review the week, identify cafés warm to the free page, those become the trial pipeline for December.
 
-**What he does NOT do this week:** call any business, post anything publicly, spend money, create accounts, or close a paid deal on the first visit. Paid conversations (₹299) only after the free page is claimed and value is shown.
+**What he does NOT do this week:** call any business, post anything publicly, spend money, create accounts, or close a paid deal on the first visit. Paid conversations (₹999) only after the free page is claimed and value is shown.
 
 ## Child issues (PHO-41 → teams)
 
@@ -46,7 +46,7 @@ Joel lives in Chottanikkara. The target list is `leads/first-visits.csv` — 152
 - `docs/launch/pricing.md` — costs, break-even, ₹50k/month path, churn risks, annual plan, pay-after-100-orders option
 - `docs/launch/deploy.md` — free/cheap hosting comparison, step-by-step for Joel (Joel approves before any signup/deploy)
 - `docs/launch/pitch-script.md` — in-café pitch, EN + Malayalam, Petpooja objections
-- `docs/launch/prospect-outreach.md` — 152-café visit priority, cold outreach + follow-ups (EN / ML / Manglish), founding proposal text
+- `docs/launch/prospect-outreach.md` — 152-café visit priority, cold outreach + follow-ups (EN / ML / Manglish), proposal text
 
 ## How we know it's working
 - Owners reached / free pages claimed / first paid café — tracked by Joel, reported on PHO-41 weekly.

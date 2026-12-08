@@ -1,0 +1,46 @@
+/* Owner account pages: sign-up, email check, onboarding wizard, billing. Same palette and ticket shape as the landing page. */
+:root { --bg: #0e3a24; --surface: #144a30; --field: #f5edd9; --text: #f5edd9; --muted: #c9dccb; --brand: #f2b33d; --accent: #f2b33d; --accent-ink: #0e3a24;
+  --radius: 0px; --font: 'Inter Tight', system-ui, sans-serif; --line: #ffffff22; --soft: #144a30;
+  --cut: 14px; --ticket: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+body { font-size: 17px; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+.top a.mark { font: 700 26px var(--font); letter-spacing: -.05em; text-decoration: none; color: var(--text); }
+.top a { color: var(--muted); }
+h1 { font-size: clamp(32px, 6vw, 52px); letter-spacing: -.04em; line-height: 1; margin: 0 0 14px; }
+h2 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 10px; }
+.lead { font-size: 19px; color: var(--muted); margin: 0 0 24px; }
+.card { background: var(--surface); padding: 24px; margin: 0 0 12px; clip-path: var(--ticket); }
+label { display: grid; gap: 6px; font-weight: 500; margin-bottom: 14px; }
+input, select, textarea { min-height: 50px; padding: 10px 14px; font-size: 17px; background: var(--bg); color: var(--text); border: 2px solid transparent; border-radius: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+.btn { min-height: 52px; padding: 0 22px; border: 0; clip-path: var(--ticket); --cut: 10px; font: 600 17px var(--font); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: var(--bg); color: var(--text); }
+.btn:disabled { opacity: .55; cursor: wait; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.muted { color: var(--muted); }
+.err { color: #ffb4a8; min-height: 1.4em; margin: 8px 0 0; }
+.steps { display: flex; gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; flex-wrap: wrap; }
+.steps li { padding: 6px 12px; background: var(--surface); color: var(--muted); font-size: 15px; clip-path: var(--ticket); --cut: 6px; }
+.steps li.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.steps li.done { color: var(--text); }
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.presets button { padding: 12px; border: 2px solid transparent; background: var(--bg); color: var(--text); text-align: left; cursor: pointer; font: 500 15px var(--font); }
+.presets button[aria-pressed="true"] { border-color: var(--accent); }
+.presets .sw { display: flex; gap: 3px; margin-bottom: 6px; } .presets .sw i { width: 18px; height: 18px; display: block; }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pick .pv { aspect-ratio: 16/9; background: var(--bg); display: grid; place-items: center; color: var(--muted); overflow: hidden; margin-bottom: 6px; }
+.pick .pv img { width: 100%; height: 100%; object-fit: cover; }
+.qrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.qrs figure { margin: 0; background: #fff; color: #111; padding: 10px; text-align: center; font-weight: 600; }
+.qrs img { width: 100%; }
+.banner { padding: 14px 18px; margin: 0 0 14px; background: var(--accent); color: var(--accent-ink); font-weight: 500; clip-path: var(--ticket); --cut: 8px; }
+.banner.expired { background: #ffb4a8; }
+.price { font-size: 54px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+.price small { font-size: 17px; font-weight: 500; letter-spacing: 0; }
+dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; }
+dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; font-weight: 500; }
+textarea { min-height: 140px; font: 15px/1.4 var(--font); }
+@media print { body { background: #fff; color: #000; } .noprint { display: none !important; } .qrs { grid-template-columns: repeat(3, 1fr); } }

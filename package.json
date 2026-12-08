@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test/",
+    "check:static": "node --test test/static-freshness.test.mjs",
     "demo:reset": "node -e \"const B='http://localhost:'+(process.env.PORT||4000);fetch(B+'/api/demo/info').then(r=>r.json()).then(i=>fetch(B+'/api/demo/reset',{method:'POST',headers:{'Content-Type':'application/json','X-Presenter-Token':i.presenter},body:'{}'})).then(r=>r.json()).then(console.log)\""
   },
   "dependencies": {

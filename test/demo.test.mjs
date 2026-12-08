@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const PORT = 4097, BASE = `http://localhost:${PORT}`;
+const PORT = 4197, BASE = `http://localhost:${PORT}`;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ila-demo-'));
 let srv;
 const jar = {};

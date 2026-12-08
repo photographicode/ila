@@ -27,7 +27,7 @@ I already made your menu — your café's name, your dishes, your prices — and
 
 The Google page, the QR menu and the 30-second promo reel of your best dish are free. No setup fee. No commission.
 
-When you're ready: table ordering is ₹299/month — month 1 free, then ₹299 for life (normal ₹499). UPI straight to your account.
+When you're ready: table ordering is ₹999/month — 7 days free (no card), then ₹999/month per outlet. UPI straight to your account.
 
 Can I show you on your phone?"
 
@@ -39,13 +39,13 @@ Joel must run this past a Malayalam-speaking friend before first visit.
 
 "നമസ്കാരം. ഞാൻ Photographicode-ലേക്ക് നിന്നു, Kochi-ൽ.
 
-നിങ്ങളുടെ കഫെയ്ക്ക് Google-ലൊരു പേജും, 30 സെക്കൻഡ് പ്രമോ റീലും — ഇൻസ്റ്റാഗ്രാമിലും വാട്സ്ആപ്പിലും പങ്കിടാം. ഏത് ചെലവുമില്ല, കമ്മിഷൻ ഇല്ല. മേശയിൽ ഓർഡറിന് ₹299/മാസം. ഡെമോ കാണാം?"
+നിങ്ങളുടെ കഫെയ്ക്ക് Google-ലൊരു പേജും, 30 സെക്കൻഡ് പ്രമോ റീലും — ഇൻസ്റ്റാഗ്രാമിലും വാട്സ്ആപ്പിലും പങ്കിടാം. ഏത് ചെലവുമില്ല, കമ്മിഷൻ ഇല്ല. മേശയിൽ ഓർഡറിന് ₹999/മാസം. ഡെമോ കാണാം?"
 
 **Manglish reading guide (for Joel):**
 
 "Namaskaram. Njan Photographicode-il ninnu, Kochi-yil.
 
-Ningalude cafe-aykku Google-il oru page, 30-second promo reel — Instagram-ilum WhatsApp-ilum pankidalam. Ethu chelavum illa, commission illa. Table order-in ₹299/masam. Demo kaanaamo?"
+Ningalude cafe-aykku Google-il oru page, 30-second promo reel — Instagram-ilum WhatsApp-ilum pankidalam. Ethu chelavum illa, commission illa. Table order-in ₹999/masam. Demo kaanaamo?"
 
 ## 3. Objections — 12, English + Malayalam
 
@@ -71,9 +71,9 @@ ML: "WhatsApp-photo send cheyyu, 1–2 dinaal type cheythu, QR cards print cheyt
 
 ### 4. "Too costly."
 
-EN: "The page, reel and QR menu are free forever. Table ordering is ₹299/month — month 1 free, then ₹299 for life (normal ₹499). About ₹17 a day. First 25 cafés get founding pricing."
+EN: "The page, reel and QR menu are free forever. Table ordering is ₹999/month — 7 days free (no card), then ₹999/month per outlet. About ₹33 a day. The first 10 restaurants keep ₹999 for 12 months."
 
-ML: "Page, reel, QR free fori. Table ordering mootu masam. Month 1 mairu, pinne mootu masam. Normal mootu ₹499. ₹17/day."
+ML: "Page, reel, QR free. Table ordering 7 divasam free, card venda, pinne ₹999/masam. Divasam ₹33."
 
 ### 5. "My staff take orders."
 
@@ -101,15 +101,15 @@ ML: "Partner illa. New hardware illa. Use phones/tablets you already have. I in 
 
 ### 9. "Petpooja's QR is cheaper / we already pay for Petpooja."
 
-EN: "Petpooja lists QR as an add-on, not the base plan; entry costs run higher with setup and annual lock-in. We are ₹299 flat, all-in, UPI straight to you, no commission, no holding of funds."
+EN: "Petpooja lists QR as an add-on, not the base plan; entry costs run higher with setup and annual lock-in. We are ₹999 flat, all-in, UPI straight to you, no commission, no holding of funds."
 
-ML: "Petpooja QR add-on, base plan illa. Entry costs higher with setup + annual lock-in. We ₹299 flat, all-in, UPI ennu, no commission."
+ML: "Petpooja QR add-on, base plan illa. Entry costs higher with setup + annual lock-in. We ₹999 flat, all-in, UPI ennu, no commission."
 
 ### 10. "Why is it free? What's the catch?"
 
-EN: "No catch. First 25 founding cafés get month 1 free, then ₹299/month for life. We only earn when you choose table ordering. The free value stays free either way."
+EN: "No catch. Every café gets 7 days free (no card), then ₹999/month per outlet. The first 10 restaurants keep ₹999 for 12 months. We only earn when you choose table ordering. The free value stays free either way."
 
-ML: "No catch. First 25 founding cafés month 1 free, pinne mootu masam. We only earn when you choose table ordering."
+ML: "Catch illa. 7 divasam free, card venda. Table ordering edukkumbol mathram njangal earn cheyyum."
 
 ### 11. "Guests want cash / won't pay online."
 
@@ -125,9 +125,9 @@ ML: "No. Use phones/tablets you already own. QR cards cost (~₹60) print cheyyu
 
 ## 4. Closing — 3 lines
 
-1. "The page, reel and QR cards are free. Table ordering — the part that lets guests order and pay from the table — is ₹299/month. First month free for the first 25 founding cafés. Want the demo on your menu?"
+1. "The page, reel and QR cards are free. Table ordering — the part that lets guests order and pay from the table — is ₹999/month. 7 days free, no card. Want the demo on your menu?"
 2. "No contract, cancel anytime; money goes straight to your UPI. Two extra plates a month pays for it."
-3. "First 25 founding cafés get month 1 free. We have [X] spots left. Shall I take the photo of your paper menu?"
+3. "The first 10 restaurants keep ₹999 for 12 months. We have [X] spots left. Shall I take the photo of your paper menu?"
 
 ## 5. Exact next step
 
