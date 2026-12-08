@@ -265,6 +265,15 @@ test('cancel stops further charges at the end of the paid month; reactivation ma
   assert.equal(db.prepare('SELECT COUNT(*) n FROM hotels WHERE launch_locked_until IS NOT NULL').get().n, 1, 'the launch lock is counted once per outlet');
 });
 
+test('halted after failed retries: subscribing again stops the old mandate first', async () => {
+  const cur = hotelRow('kayal-kitchen-2').rp_subscription_id;
+  await webhook('subscription.halted', { id: cur, status: 'halted' }, 'evt_8');
+  assert.equal(hotelRow('kayal-kitchen-2').subscription_status, 'halted');
+  const r = await call('a', 'POST', '/api/billing/subscribe', { consent: true });
+  assert.equal(r.status, 200); assert.notEqual(r.body.subscription_id, cur);
+  assert.deepEqual(rpLog.filter(x => x.url === `/v1/subscriptions/${cur}/cancel`).pop().body, { cancel_at_cycle_end: false });
+});
+
 test('tenant isolation, demo admin limits, and guest payments kept apart from ILA billing', async () => {
   const hb = hotelRow('kayal-kitchen-3');
   assert.equal((await call('b', 'POST', '/api/menu/import', { rows: [{ name: 'Dosa', category: 'Breakfast', price: 50 }] })).status, 200);

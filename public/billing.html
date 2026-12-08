@@ -30,8 +30,8 @@
     const b = await api('/api/billing');
     const e = b.entitlement, s = b.subscription;
     const statusText = { trial: `Free trial, ${e.days_left} day${e.days_left === 1 ? '' : 's'} left (ends ${day(e.until)})`, paid: `Subscribed, paid until ${day(e.until)}${e.cancelling ? ' (cancelled, no further charge)' : ''}`,
-      expired: 'Trial ended. Ordering is paused until you subscribe.', legacy: 'Billed by arrangement with ILA', exempt: 'Billed by arrangement with ILA', demo: 'Demo restaurant', suspended: 'Suspended. Please contact us.' }[e.state] || e.state;
-    const canSubscribe = !['legacy', 'exempt', 'demo', 'suspended'].includes(e.state) && (!['authenticated', 'active', 'pending', 'halted'].includes(s.status) || s.cancel_at_period_end);
+      expired: e.was_paid ? 'Subscription ended. Ordering is paused until you subscribe again.' : 'Trial ended. Ordering is paused until you subscribe.', legacy: 'Billed by arrangement with ILA', exempt: 'Billed by arrangement with ILA', demo: 'Demo restaurant', suspended: 'Suspended. Please contact us.' }[e.state] || e.state;
+    const canSubscribe = !['legacy', 'exempt', 'demo', 'suspended'].includes(e.state) && (!['authenticated', 'active', 'pending'].includes(s.status) || s.cancel_at_period_end);
     const canCancel = ['created', 'authenticated', 'active', 'pending', 'halted'].includes(s.status) && !s.cancel_at_period_end;
     view.innerHTML = `
       ${b.reminder ? `<p class="banner ${b.reminder.level === 'expired' ? 'expired' : ''}" role="status">${esc(b.reminder.text)}</p>` : ''}
@@ -43,7 +43,7 @@
           ${b.launch_locked_until ? `<dt>Launch price</dt><dd>₹999 locked until ${day(b.launch_locked_until)}</dd>` : ''}</dl></div>
       ${canSubscribe ? `<div class="card" id="subCard"><h2>Subscribe</h2>
         ${b.online ? `<p>You pay ₹999 a month for this outlet through Razorpay: UPI AutoPay, card or eMandate where your bank supports it.
-          ${e.state === 'trial' || e.state === 'paid' ? `Your first charge is on <b>${day(e.until)}</b>, when your current free or paid time ends. Nothing is charged before then.` : 'The first ₹999 is charged when you authorise.'}
+          ${e.state === 'trial' || e.state === 'paid' ? `Your first ₹999 is charged on <b>${day(e.until)}</b>, when your current free or paid time ends. To set up AutoPay, Razorpay may take a small authorisation amount that is refunded.` : 'The first ₹999 is charged when you authorise.'}
           It renews monthly until you cancel. No commission on your orders. Taxes only as legally applicable.</p>
           <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="consent" style="min-height:0;width:22px;height:22px;flex:none;margin-top:2px" autocomplete="off">
             <span>I agree to pay ₹999 every month for this outlet until I cancel, and I can cancel any time from this page.</span></label>

@@ -124,10 +124,6 @@ The migration is additive only: new nullable columns on `hotels`, `users.email_v
 ## Known limits
 
 - When a renewal fails (`pending`), the owner keeps access until the paid period ends, then becomes `expired`. There are no extra grace days.
-- A lapsed paid plan shows the same "trial ended" wording as an expired trial.
-- A `halted` subscription must be cancelled before the owner can subscribe again.
-- Reminder emails go only to self-sign-up restaurants. Restaurants created by the platform admin get in-app reminders only.
-- Razorpay may make a small authorisation debit when the mandate is set up. The Billing page does not mention it.
 - Razorpay test mode itself was not exercised, because no test keys were available. The flows were tested against a local fake of the Razorpay API (`test/v1-saas.test.mjs`).
 - The landing-page photographs are hotlinked from Wikimedia Commons and the WordPress Photo Directory, with credits in the footer.
 - The Malayalam UI and full role-screen redesigns are not part of V1.

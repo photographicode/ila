@@ -1067,7 +1067,11 @@ on('POST', '/api/billing/subscribe', async c => {
   need(!h.sandbox && h.slug !== DEMO_SLUG, 403, 'The demo restaurant cannot subscribe');
   need(c.body.consent === true, 400, 'Please tick the box to agree to the monthly ₹999 charge');
   limit('sub:' + h.id, 10, 36e5);
-  need(!['authenticated', 'active', 'pending', 'halted'].includes(h.subscription_status) || h.cancel_at_period_end, 409, 'You already have a subscription');
+  need(!['authenticated', 'active', 'pending'].includes(h.subscription_status) || h.cancel_at_period_end, 409, 'You already have a subscription');
+  if (h.subscription_status === 'halted' && h.rp_subscription_id) { // retries ran out: stop the old mandate before setting up a new one
+    await rzp('POST', `/v1/subscriptions/${encodeURIComponent(h.rp_subscription_id)}/cancel`, { cancel_at_cycle_end: false });
+    setHotel(h.id, { subscription_status: 'cancelled', cancelled_at: Date.now(), cancel_at_period_end: 0 });
+  }
   const now = Date.now(); const ent = entitlement(h, now);
   // First charge only when the free or already-paid time runs out, so subscribing early never shortens the trial.
   const startMs = ent.entitled && ent.until ? ent.until : 0;
@@ -1152,7 +1156,7 @@ function gate(c, p) {
 async function trialReminders(now = Date.now()) {
   if (!mailer.ready()) return 0;
   let sent = 0;
-  for (const h of all('SELECT * FROM hotels WHERE self_signup=1 AND trial_ends_at IS NOT NULL AND trial_ends_at>?', now)) {
+  for (const h of all('SELECT * FROM hotels WHERE sandbox=0 AND trial_ends_at IS NOT NULL AND trial_ends_at>?', now)) {
     const ent = entitlement(h, now); if (ent.state !== 'trial' || ent.trial_day < 5) continue;
     const done = J(h.reminders_sent); const key = 'd' + ent.trial_day; if (done[key]) continue;
     const o = q("SELECT email,name FROM users WHERE hotel_id=? AND role='owner' ORDER BY id LIMIT 1", h.id); if (!o) continue;
