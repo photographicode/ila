@@ -29,6 +29,9 @@ index = index.replace(/<a([^>]*)href="\/m\/kayal-kitchen[^"]*"/g, '<a$1href="/de
 index = index.replace(/<a[^>]*href="\/dashboard"[^>]*>[\s\S]*?<\/a>/g, '');
 index = index.replace(/<a[^>]*href="\/h\/kayal-kitchen"[^>]*>[\s\S]*?<\/a>/g, '');
 index = must(index, "const WHATSAPP = '';", `const WHATSAPP = '${WHATSAPP}';`);
+// No server on Pages: self sign-up is not available there, so every trial button goes to the contact form.
+index = must(index, "fetch('/api/signup/status')", 'Promise.reject()');
+index = index.replace(/href="\/signup"/g, 'href="#contact"').replace('action="/signup"', 'action="#contact"');
 // No server on Pages: hand the form details to WhatsApp so nothing is lost.
 index = must(index, "await api('/api/leads', { body: Object.fromEntries(new FormData(e.target)) });",
   `const d = Object.fromEntries(new FormData(e.target));
@@ -49,7 +52,7 @@ fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="U
 // Self-check: nothing on the static site may still point at server-only routes.
 for (const f of ['index.html', 'kochi/index.html']) {
   const html = fs.readFileSync(path.join(OUT, f), 'utf8');
-  const bad = html.match(/(href|src)="\/(m|h|b|p|dashboard|admin|api)\b[^"]*"|\/api\//g);
+  const bad = html.match(/(href|src)="\/(m|h|b|p|dashboard|admin|api|signup|onboarding|billing|verify-email)\b[^"]*"|\/api\//g);
   if (bad) throw new Error(`${f} still links to server routes: ${bad.join(', ')}`);
 }
 console.log('site/ built:', fs.readdirSync(OUT).join(', '));

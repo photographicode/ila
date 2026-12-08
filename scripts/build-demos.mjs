@@ -172,11 +172,11 @@ function pitchPage({ l, slug, kind, theme, menuQr, dishes }) {
 <style>:root{--brand:${theme.brand};--accent:${theme.accent}}</style>
 </head>
 <body>
-<header class="bar"><a class="mark" href="/"><i>P</i>Photographicode</a><span class="for">Prepared for <b>${name}</b></span></header>
+<header class="bar"><a class="mark" href="/cafes/"><i>P</i>Photographicode</a><span class="for">Prepared for <b>${name}</b></span></header>
 <main>
 <section class="hero">
   <div class="copy">
-    <p class="eyebrow">Namaskaram 🙏 · ${esc(l.area)}</p>
+    <p class="eyebrow">Namaskaram · ${esc(l.area)}</p>
     <h1>${name},<br><span>your menu is ready.</span></h1>
     <p class="ml" lang="ml">നിങ്ങളുടെ മെനു തയ്യാർ. ഒന്ന് സ്കാൻ ചെയ്തു നോക്കൂ.</p>
     <p class="lead">We already built it. Guests scan the QR on the table, see your dishes, order, and pay by UPI straight to your account. You keep every rupee.</p>
@@ -222,10 +222,10 @@ function pitchPage({ l, slug, kind, theme, menuQr, dishes }) {
     <ul><li>Google page for ${name}</li><li>QR menu with your dishes and photos</li><li>Google Maps listing fixed</li><li>30-second promo reel for Instagram and WhatsApp</li></ul>
   </div>
   <div class="paid">
-    <p class="tag">Founding offer · first 25 ${kindWord}</p>
+    <p class="tag">ILA Restaurant · one plan</p>
     <h2>Table ordering</h2>
-    <p class="price"><s>₹499</s> ₹299<small>/month, locked for life</small></p>
-    <p>First month free. No contract, cancel any time. Less than ₹10 a day.</p>
+    <p class="price">₹999<small>/month per outlet</small></p>
+    <p>7 days free, no card. No commission, cancel any time. The first 10 restaurants keep ₹999 for 12 months.</p>
     <a class="btn" href="${esc(yes)}" target="_blank" rel="noopener">Yes, set up ${name} →</a>
   </div>
 </section>
@@ -236,8 +236,8 @@ function pitchPage({ l, slug, kind, theme, menuQr, dishes }) {
   <p class="note">This is a sample. Dishes, prices, timings and AI-generated food photos are placeholders until you send your real menu (${dishes} sample dishes shown).</p>
 </section>
 </main>
-<footer class="foot">Sample proposal prepared by <a href="/">Photographicode</a>, Kochi. Not affiliated with ${name}.</footer>
-<a class="float" href="${esc(yes)}" target="_blank" rel="noopener">💬 Set it up</a>
+<footer class="foot">Sample proposal prepared by <a href="/cafes/">Photographicode</a>, Kochi. Not affiliated with ${name}.</footer>
+<a class="float" href="${esc(yes)}" target="_blank" rel="noopener">Set it up</a>
 <script src="/assets/pitch.js" data-slug="${esc(slug)}"></script>
 </body>
 </html>`;

@@ -6,7 +6,7 @@
 
 1. Prospect list: 152 scored first-visit cafés (Chottanikkara 48, Thrippunithura 37, Irumpanam/Seaport Rd 40, Maradu/Kundannoor 27) plus the 1,555-place broader list; ~95% of targets have no website.
 2. Outreach drafts: cold outreach + same-day / day-2 / day-7 / 30-day follow-ups + close plan — English, Malayalam and Manglish (field-kit.md, followups.md, pitch-script.md, PHO-56).
-3. Proposal: founding offer — first 25 cafés get month 1 free, then ₹299/month for life (normal ₹499); standard tier ₹499/month; pay-after-first-100-orders option.
+3. Proposal: one plan, ILA Restaurant, ₹999/month per outlet after a 7-day free trial (no card). The first 10 restaurants keep ₹999 for 12 months.
 4. Economics: near-zero cost (~₹400–900/mo); break-even at 2 paying cafés; ₹50k/month needs ~100–170 paying cafés (blended ~₹380).
 5. Goal: first paying café before 31 Dec 2026; recurring revenue before Apr 2027. Nothing sent, bought or signed up yet.
 
@@ -20,11 +20,11 @@
 
 - **Cold outreach (EN ~39 words / ML ~29 words):** "Namaskaram {owner} — I'm Joel with Photographicode Kochi. We build fast QR menus for local cafés with 0% commission and UPI straight to you. Check out a sample for {cafe}: {demo_link}. Can I drop by this week?"
 - **Post-visit follow-ups:** same-day / day-2 / day-7 / 30-day "not now" — all EN+ML under 60 words, placeholders {owner}/{cafe}/{demo_link}.
-- **Close-phase ask:** free tier stays free (Google page, promo reel, Maps fix, QR menu); paid only when ready — "The page, reel and QR cards are free. Table ordering — the part that lets guests order and pay from the table — is ₹299/month. First month free for the first 25 cafés, then ₹299/month for life. Want to claim a founding spot?"
+- **Close-phase ask:** free tier stays free (Google page, promo reel, Maps fix, QR menu); paid only when ready — "The page, reel and QR cards are free. Table ordering — the part that lets guests order and pay from the table — is ₹999/month. 7 days free, no card. The first 10 restaurants keep ₹999 for 12 months. Want to claim a launch-price spot?"
 
 ## 3. Proposal (closer deliverables)
 
-- **Founding offer:** first 25 cafés — month 1 free, then ₹299/month for life (price locked, cannot be raised later). Standard tier: ₹499/month. Annual options: founding ₹2,999/yr upfront, standard ₹4,999/yr upfront. Pay-after-first-100-orders (founding) with guardrails (60 days or 100 orders cap, in-person visits only, dashboard-counted orders before billing).
+- **Offer:** one plan, ₹999/month per outlet. 7-day free trial, no card. No commission, cancel any time. The first 10 restaurants keep ₹999 for 12 months. No annual plans or pay-after-orders option in V1.
 - **Proposal framing for the first paying café:** exposure-first entry (free) → paid upgrade (table ordering); Joel approves any price shown and any spend.
 
 ## 4. What I did, where it is, what is left

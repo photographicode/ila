@@ -118,7 +118,7 @@ test('BUG-8: handle bill URL without tab parameter (latest bill or clear message
 test('documented short links resolve with useful content', async () => {
   const field = await fetch(`${BASE}/field`);
   assert.equal(field.status, 200);
-  assert.match(await field.text(), /<title>Field app · Photographicode<\/title>/);
+  assert.match(await field.text(), /<title>Field app · ILA by Photographicode<\/title>/);
   const cafes = await fetch(`${BASE}/field/cafes.json`);
   assert.equal(cafes.status, 200);
   assert.ok(Array.isArray(await cafes.json()));

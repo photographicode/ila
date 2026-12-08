@@ -25,3 +25,17 @@ test('wide layout keeps the existing table and menu layout', () => {
   assert.doesNotMatch(base, /table-layout: fixed/);
   assert.doesNotMatch(base, /\.mcat > header, \.irow \{ flex-wrap: wrap; \}/);
 });
+
+const indexHtml = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const kochiHtml = fs.readFileSync(new URL('../public/kochi.html', import.meta.url), 'utf8');
+
+test('BUG-9: comparison table is wrapped in scroll container with box-sizing', () => {
+  assert.match(indexHtml, /\.cmpwrap \{[^}]*overflow-x: auto/);
+  assert.match(indexHtml, /\.cmpwrap \{[^}]*width: 100%/);
+});
+
+test('BUG-9: top bar buttons and spacer do not force width on mobile', () => {
+  assert.match(indexHtml, /nav\.top \.sp \{ display: none; \}/);
+  assert.match(kochiHtml, /nav\.top \.sp \{ display: none; \}/);
+});
+

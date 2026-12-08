@@ -6,7 +6,7 @@
 ## 5-line summary
 
 1. Series: **"Hidden gems of Kochi"** — 30–45s reels shot by Joel, 3 per week in December, featuring small cafés from our free directory of 1,470 Kochi places; every featured café gets the reel file + a free Google page.
-2. Funnel: reel → owner DMs "GEM" → Joel visits and shoots → free page goes live → table-ordering pitch at ₹299 (founding) only after value is shown.
+2. Funnel: reel → owner DMs "GEM" → Joel visits and shoots → free page goes live → table-ordering pitch at ₹999/month per outlet only after value is shown.
 3. 12 reel ideas with hooks below, plus a December posting calendar and ready-to-send DM templates in English and Malayalam.
 4. DM templates cover cold outreach, claim confirmation, post-shoot sharing, and the upgrade pitch; all drafts only — Joel sends.
 5. Measure weekly on PHO-41: owners reached, claims, reels shot, reel views/saves/shares, paid conversions. Target: 1 paying café by 31 Dec 2026.
@@ -50,7 +50,7 @@ Free page live on /kochi + Google Maps fix + QR cards delivered (2 days)
    ↓
 Value check: show owner the live page + reel on their phone. "Would this help on a busy Sunday?"
    ↓  (only if yes)
-Table ordering pitch: ₹299/month, first month free for first 25. Claim a founding spot?
+Table ordering pitch: ₹999/month, 7 days free, no card. Claim a launch-price spot?
    ↓
 If no: keep on free tier, follow up in 2 weeks. Do not lose the relationship over price.
 ```
@@ -212,10 +212,10 @@ Drafts only — Joel sends, and only after the owner has engaged or been visited
 ### Template C — Claim confirmation + next steps
 
 **EN:**
-> Great, you're in! Next steps: 1) Send a photo of your current menu on WhatsApp (we type it in). 2) Send your UPI ID or QR (money goes straight to you). 3) Tell us your best dish for the reel. We'll have your page live within 2 days and shoot the reel within 7. First 25 cafés get month 1 free on table ordering (₹299/month after). Welcome!
+> Great, you're in! Next steps: 1) Send a photo of your current menu on WhatsApp (we type it in). 2) Send your UPI ID or QR (money goes straight to you). 3) Tell us your best dish for the reel. We'll have your page live within 2 days and shoot the reel within 7. Table ordering is 7 days free, then ₹999/month per outlet. Welcome!
 
 **Malayalam (Manglish):**
-> Sheri, ningal innu! Next steps: 1) Current menu-yude photo WhatsApp-il ayakkoo (njaan type cheyyum). 2) UPI ID/QR ayakkoo (panam direct aayi ningalkku). 3) Reel-inu best dish paarru. 2 divasathil page live, 7 divasathil reel shoot. First 25 café-kalkkku table ordering first month free (pinne ₹299/month). Swagatham!
+> Sheri, ningal innu! Next steps: 1) Current menu-yude photo WhatsApp-il ayakkoo (njaan type cheyyum). 2) UPI ID/QR ayakkoo (panam direct aayi ningalkku). 3) Reel-inu best dish paarru. 2 divasathil page live, 7 divasathil reel shoot. Table ordering 7 days free, card venda (pinne ₹999/month). Swagatham!
 
 ### Template D — Post-shoot: sharing the reel + asking them to post
 
@@ -228,10 +228,10 @@ Drafts only — Joel sends, and only after the owner has engaged or been visited
 ### Template E — Upgrade pitch (only after free page is live and owner said "it would help")
 
 **EN:**
-> [name], your page is live and the reel is out — hope you're seeing new faces. Quick question: on a busy Sunday, would it help if guests could order and pay from the table (no waiter, no missed orders)? Table ordering is ₹299/month, first month free for the first 25 cafés, then ₹299 for life. Your page, reel and QR cards stay free either way. Want a founding spot?
+> [name], your page is live and the reel is out — hope you're seeing new faces. Quick question: on a busy Sunday, would it help if guests could order and pay from the table (no waiter, no missed orders)? Table ordering is ₹999/month, 7 days free, no card. The first 10 restaurants keep ₹999 for 12 months. Your page, reel and QR cards stay free either way. Want a launch-price spot?
 
 **Malayalam (Manglish):**
-> [name], ningalude page live aayi, reel out aayi — puthiya mukhangal kaanunundo? Oru chodyam: busy Sunday-il guests table-il ninnu order cheythu pay cheyyan pattiyal help aakumo (waiter illa, missed orders illa)? Table ordering ₹299/month, first 25 café-kalkkku first month free, pinne life-long ₹299. Page, reel, QR cards free aayi thudarum. Founding spot venno?
+> [name], ningalude page live aayi, reel out aayi — puthiya mukhangal kaanunundo? Oru chodyam: busy Sunday-il guests table-il ninnu order cheythu pay cheyyan pattiyal help aakumo (waiter illa, missed orders illa)? Table ordering ₹999/month, 7 days free, pinne ₹999/month. Page, reel, QR cards free aayi thudarum. launch-price spot venno?
 
 **DM etiquette (Joel only):**
 - Reply within 2 hours during 9 AM–9 PM; outside that, next morning.
@@ -276,7 +276,7 @@ Track weekly, report numbers on PHO-41 every Sunday. One line per metric.
 | Shares (per reel) | ≥2% of views | IG insights |
 | Profile visits → link clicks | ≥3% | IG insights |
 | Paid conversions (table ordering) | ≥1 | first-visits.csv status |
-| Founding spots claimed | count of 25 | manual |
+| launch-price spots claimed | count of 10 | manual |
 
 **Weekly review (15 min, Sunday):** which reel got the most saves/shares, which area's owners claimed, what to shoot next week. Write 3 lines in the PHO-41 comment. Drop any reel idea that gets <1% saves after 2 tries.
 
