@@ -28,7 +28,7 @@ async function boot() {
 }
 function loginView() {
   root.innerHTML = `<div class="login"><form id="lf">
-    <a class="brandmark" href="/"><i>P</i> Photographicode</a>
+    <a class="brandmark" href="/"><i>i</i> ILA</a>
     <h1>Restaurant login</h1><p class="muted small" style="margin:0">Owners and staff sign in here.</p>
     <label>Email<input name="email" type="email" autocomplete="username" required></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
@@ -45,7 +45,7 @@ function loginView() {
 function shell() {
   const h = ME.hotel;
   root.innerHTML = `<div class="shell"><aside class="side">
-      <a class="brandmark" href="/"><i>P</i> Photographicode</a>
+      <a class="brandmark" href="/"><i>i</i> ILA</a>
       <div class="hname"><strong>${esc(h.name)}</strong>${esc(ROLE[ME.user.role] || ME.user.role)} · ${esc(ME.user.email)}</div>
       ${NAV.filter(allowed).map(([k, ic, label]) => `<a class="nav" href="#${k}" data-nav="${k}">${ic ? `<span aria-hidden="true">${ic}</span>` : ''}${label}${k === 'live' ? '<span class="count" id="liveCount" hidden></span>' : ''}</a>`).join('')}
       <div class="bottom">
@@ -68,7 +68,7 @@ function go(v) {
     : bill.state === 'trial' ? `<div class="banner${bill.reminder?.level === 'urgent' ? ' red' : ''}">${bill.reminder ? esc(bill.reminder.text) : `Free trial, ${bill.days_left} day${bill.days_left === 1 ? '' : 's'} left. Everything is unlocked.`} <a href="/billing">Billing</a></div>`
     : bill.state === 'paid' && bill.reminder ? `<div class="banner red">${esc(bill.reminder.text)} <a href="/billing">Billing</a></div>`
     : ME.hotel.status === 'trial' ? `<div class="banner">Free trial${ME.hotel.paid_until ? ` until ${new Date(ME.hotel.paid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}. Everything is unlocked.</div>`
-    : ME.hotel.status === 'suspended' ? '<div class="banner red">Your account is paused, so guests cannot open the menu. Please contact Photographicode support.</div>' : '';
+    : ME.hotel.status === 'suspended' ? '<div class="banner red">Your account is paused, so guests cannot open the menu. Please contact ILA support.</div>' : '';
   VIEWS[v](main).then(() => banner && main.insertAdjacentHTML('afterbegin', banner)).catch(e => { main.innerHTML = `<div class="banner red">${esc(e.message)}</div>`; });
 }
 const dlg = $('#dlg');
@@ -426,7 +426,7 @@ function printCards(tables) {
     </style></head><body><button class="no" onclick="print()" style="grid-column:1/-1;padding:10px;font-size:16px">Print</button>
     ${tables.map(t => `<div class="c"><h1>${esc(ME.hotel.name)}</h1><p>Scan to see the menu &amp; order<br>മെനു കാണാനും ഓർഡർ ചെയ്യാനും സ്കാൻ ചെയ്യൂ</p>
       <img src="${location.origin}/api/qr.svg?text=${encodeURIComponent(t.url)}" alt=""><div class="t">${esc(t.label)}</div>
-      <small>No app needed · Pay by UPI · Powered by Photographicode</small></div>`).join('')}</body></html>`);
+      <small>No app needed · Pay by UPI · Powered by ILA</small></div>`).join('')}</body></html>`);
   w.document.close();
 }
 
