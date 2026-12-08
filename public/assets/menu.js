@@ -51,7 +51,7 @@ function renderHero() {
   document.title = `${H.name} · Menu`;
   $('#foot').innerHTML = `${p.address ? esc(p.address) + '<br>' : ''}${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a> · ` : ''}<a href="${esc(H.url)}">About us</a>
     <br><span>${H.settings.tax_pct ? `GST ${H.settings.tax_pct}% is added at checkout` : 'Prices include all taxes'}</span>
-    <br><br>Menu by <a href="/">Photographicode</a>`;
+    <br><br>Menu by <a href="/">ILA</a>`;
 }
 function renderNotice() {
   const n = $('#notice');
