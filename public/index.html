@@ -7,9 +7,9 @@
 <meta name="description" content="Run your restaurant's table ordering and kitchen from one simple system. Guests scan, order and track from the table. 7 days free with every core feature, no card. Then ₹999 a month per outlet, no commission, cancel any time.">
 <meta property="og:title" content="ILA — table ordering and kitchen in one system">
 <meta property="og:description" content="7 days free, no card. Then ₹999 a month per outlet. No commission on your orders.">
-<meta name="theme-color" content="#0e3a24">
+<meta name="theme-color" content="#ebe6dd">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@500&display=swap">
 <link rel="stylesheet" href="/assets/base.css">
 <style>
   /* Palette from the subject: banana-leaf green ground, rice-white ink, turmeric accent. One shape: the kitchen ticket (KOT) with its cut corners. */
@@ -58,7 +58,7 @@
   .device iframe { width: 100%; height: 100%; border: 0; border-radius: 32px; background: #fff; }
   .kitchen { position: absolute; right: 0; bottom: 40px; width: 280px; background: var(--field); color: var(--field-ink); padding: 18px; clip-path: var(--ticket); transform: translateZ(120px); }
   .kitchen > header { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; margin-bottom: 10px; }
-  .kitchen small { margin-left: auto; font-weight: 600; font-size: 13px; color: #1f7a48; }
+  .kitchen small { margin-left: auto; font-weight: 600; font-size: 13px; color: #17603a; }
   .dot { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #1f9a58; }
   .dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #1f9a58; animation: pulse 1.8s infinite; }
   @keyframes pulse { 70%, 100% { scale: 2.6; opacity: 0; } }
@@ -219,6 +219,82 @@
   .skip:focus { left: 8px; top: 8px; }
   @media (max-width: 760px) { .mobile-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); } .mobile-cta .btn { width: 100%; } body { padding-bottom: 76px; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .rig { transform: none !important; } .reveal > * { opacity: 1; translate: 0 0; } }
+  /* Soft UI layer. One porcelain surface lit from the top left; modules are raised (extruded) or pressed (inset) out of it.
+     The kitchen-ticket cut corners become soft radii: clip-path would cut the shadows off. Leaf green is the one strong colour, turmeric only for small marks. */
+  :root { --bg: #ebe6dd; --surface: #ebe6dd; --field: #ebe6dd; --field-ink: #16301f; --text: #16301f; --muted: #56635a;
+    --accent: #1d5236; --accent-ink: #f6f2ea; --brand: #b8862b; --ticket: none; --r: 28px;
+    --hi: #fbf9f5; --lo: #c8bfb0;
+    --raise: 12px 12px 28px var(--lo), -12px -12px 28px var(--hi); --raise-sm: 5px 5px 12px var(--lo), -5px -5px 12px var(--hi);
+    --press: inset 5px 5px 12px var(--lo), inset -5px -5px 12px var(--hi);
+    --serif: 'Instrument Serif', Georgia, serif; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; line-height: 1; }
+  .hero h1 { font-size: clamp(3.2rem, 1.4rem + 5.4vw, 6.4rem); }
+  .btn { border-radius: 999px; box-shadow: var(--raise-sm); }
+  .btn:active { box-shadow: var(--press); }
+  .btn.primary:hover { background: #24623f; }
+  .btn.ghost { background: var(--bg); color: var(--text); }
+  .btn.ghost:hover { background: var(--bg); color: var(--accent); }
+  nav.top { background: var(--bg); }
+  .facts li::before { background: var(--brand); border-radius: 50%; clip-path: none; }
+  .bigticket { background: var(--bg); border-radius: 72px; box-shadow: var(--raise); }
+  .device { box-shadow: 18px 18px 40px var(--lo), -12px -12px 30px var(--hi); }
+  .kitchen { background: var(--bg); border-radius: 24px; box-shadow: var(--raise); }
+  .ticket { background: var(--bg); border-radius: 14px; box-shadow: var(--press); }
+  .ticket.new { background: var(--bg); box-shadow: var(--raise-sm); border-left: 4px solid var(--brand); }
+  .floatslip { background: var(--accent); color: var(--accent-ink); border-radius: 20px; box-shadow: var(--raise); }
+  .showcase, .showcase.paused { background: var(--bg); color: var(--text); }
+  .showcase .wrap { width: min(100% - 2 * var(--m), 1328px); padding: 64px clamp(20px, 4vw, 56px); border-radius: 48px; box-shadow: var(--press); transition: box-shadow .35s var(--ease); }
+  .showcase.paused .wrap { box-shadow: var(--raise); }
+  .shot { border-radius: 24px; box-shadow: var(--raise); }
+  .bigswitch .track { background: var(--bg); border-radius: 999px; box-shadow: var(--press); }
+  .bigswitch .knob { border-radius: 50%; background: var(--accent); box-shadow: var(--raise-sm); }
+  .bigswitch[aria-checked="false"] .knob { background: var(--brand); }
+  .how { width: min(100% - 2 * var(--m), 1328px); margin-inline: auto; border-radius: 48px; box-shadow: var(--raise); overflow: hidden; }
+  .how .say, .how .show { background: var(--bg); color: var(--text); }
+  .kot { background: var(--bg); border-radius: 24px; box-shadow: var(--raise); }
+  .kot .state { background: var(--accent); color: var(--accent-ink); border-radius: 999px; }
+  .board { gap: 24px; }
+  .tile { background: var(--bg); border-radius: var(--r); box-shadow: var(--raise); }
+  .tile.cream { background: var(--bg); color: var(--text); box-shadow: var(--press); }
+  .tile.gold { background: var(--accent); color: var(--accent-ink); }
+  .tile.head { background: none; box-shadow: none; }
+  .tile.photo .cap { background: var(--bg); color: var(--text); }
+  .chips span { background: var(--bg); color: var(--text); border-radius: 999px; box-shadow: var(--raise-sm); }
+  .chips span.on { background: var(--bg); color: var(--accent); box-shadow: var(--press); }
+  .pricing { gap: 28px; }
+  .plan { border-radius: 36px; box-shadow: var(--raise); }
+  .plan.free { background: var(--bg); }
+  .plan.paid { background: var(--accent); color: var(--accent-ink); }
+  .plan.free .btn { background: var(--accent); color: var(--accent-ink); }
+  .plan.paid .btn { background: var(--accent-ink); color: var(--accent); }
+  .plan li::before { background: var(--brand); border-radius: 50%; clip-path: none; }
+  .cmpwrap { background: var(--bg); border-radius: 32px; box-shadow: var(--press); padding: 12px 24px; }
+  .cmp tbody tr:nth-child(odd) { background: none; }
+  .cmp td:nth-child(2), .cmp th:nth-child(2) { color: var(--accent); }
+  .faq details { background: var(--bg); border-radius: 22px; box-shadow: var(--raise-sm); margin-bottom: 16px; }
+  .faq details:not([open]):hover { background: var(--bg); color: var(--accent); }
+  .faq details[open] { background: var(--bg); color: var(--text); box-shadow: var(--press); }
+  .close { --bg: #1d4a32; --text: #f6f2ea; --hi: #286143; --lo: #113020;
+    --raise: 12px 12px 28px var(--lo), -12px -12px 28px var(--hi); --raise-sm: 5px 5px 12px var(--lo), -5px -5px 12px var(--hi);
+    --press: inset 5px 5px 12px var(--lo), inset -5px -5px 12px var(--hi);
+    background: var(--bg); color: var(--text); }
+  .dialog { background: var(--bg); color: var(--text); border-radius: 36px; box-shadow: var(--raise); }
+  .dialog label { color: var(--text); }
+  #startForm input { background: var(--bg); color: var(--text); border: 0; border-radius: 16px; box-shadow: var(--press); }
+  .seg button { background: var(--bg); color: var(--text); border-radius: 999px; box-shadow: var(--raise-sm); }
+  .seg button[aria-pressed="true"] { background: var(--bg); color: #e8c27a; box-shadow: var(--press); }
+  .dialog .btn.primary { background: var(--accent-ink); color: #1d4a32; }
+  .contact form { background: var(--bg); border-radius: 36px; box-shadow: var(--raise); }
+  .contact label { color: var(--text); }
+  #leadForm :is(input, select, textarea) { background: var(--bg); color: var(--text); border-radius: 16px; box-shadow: var(--press); }
+  .mark { gap: 24px; }
+  .mark span, .mark span:nth-child(2) { background: var(--bg); color: var(--accent); border-radius: 48px; box-shadow: var(--raise); font-family: var(--serif); font-weight: 400; }
+  .mobile-cta { background: var(--bg); }
+  .tile .big, .plan .amt, .bigswitch .lab { font-family: var(--serif); font-weight: 400; letter-spacing: -.02em; }
+  .showcase, .showcase .wrap { min-height: 0; }
+  .close .wrap { min-height: 0; padding-block: clamp(72px, 10vw, 140px); align-items: center; }
+  @media (max-width: 860px) { .board { gap: 16px; } .showcase .wrap, .how { border-radius: 32px; } :root { --raise: 8px 8px 18px var(--lo), -8px -8px 18px var(--hi); } }
 </style>
 </head>
 <body>
