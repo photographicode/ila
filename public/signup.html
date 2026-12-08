@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start your free trial · ILA</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/account.css">
+</head>
+<body>
+<main>
+  <div class="top"><a class="mark" href="/">ila</a><a href="/dashboard">Log in</a></div>
+
+  <section id="signupView" hidden>
+    <h1>Start your 7-day free trial</h1>
+    <p class="lead">Every core feature, no card. Then ₹999 a month per outlet only if you subscribe.</p>
+    <form class="card" id="signupForm" novalidate>
+      <label>Your name<input name="name" id="su-name" maxlength="80" autocomplete="name"></label>
+      <label>Email<input name="email" id="su-email" type="email" required maxlength="120" autocomplete="email"></label>
+      <label>Password<input name="password" id="su-pass" type="password" required minlength="8" maxlength="200" autocomplete="new-password" aria-describedby="pwHint"></label>
+      <p class="muted" id="pwHint" style="margin:-8px 0 14px;font-size:15px">At least 8 characters.</p>
+      <button class="btn primary" id="suBtn">Create my account</button>
+      <p class="err" id="suErr" role="alert"></p>
+    </form>
+    <p class="muted" style="font-size:15px">We send a link to check your email. Already have an account? <a href="/dashboard">Log in</a>.</p>
+  </section>
+
+  <section id="sentView" hidden>
+    <h1>Check your email</h1>
+    <p class="lead">We sent a link to <b id="sentTo"></b>. Open it on this phone or computer to set up your restaurant. The link works for 24 hours.</p>
+    <div class="card"><p style="margin:0 0 12px">No email after a few minutes? Check spam, then send it again.</p>
+      <button class="btn ghost" id="resendBtn">Send the link again</button><p class="err" id="rsMsg" role="status"></p></div>
+  </section>
+
+  <section id="verifyView" hidden>
+    <h1 id="vTitle">Checking your link…</h1>
+    <p class="lead" id="vMsg"></p>
+    <p><a class="btn primary" id="vNext" href="/onboarding" hidden>Set up my restaurant</a></p>
+  </section>
+
+  <section id="closedView" hidden>
+    <h1>Sign-up opens soon</h1>
+    <p class="lead">Leave your number and we will set up your restaurant with you. Your 7 free days start when it is ready.</p>
+    <p><a class="btn primary" href="/#contact">Ask us to set it up</a> <a class="btn ghost" href="/try">Explore live demo</a></p>
+  </section>
+</main>
+<script type="module">
+  import { api } from '/assets/ui.js';
+  const $ = id => document.getElementById(id);
+  const show = id => ['signupView', 'sentView', 'verifyView', 'closedView'].forEach(v => $(v).hidden = v !== id);
+  const token = new URLSearchParams(location.search).get('token');
+
+  if (location.pathname === '/verify-email') {
+    show('verifyView');
+    if (!token) { $('vTitle').textContent = 'Link missing'; $('vMsg').textContent = 'Open the link from your email again.'; }
+    else api('/api/verify-email', { body: { token } }).then(r => {
+      history.replaceState(null, '', '/verify-email'); // keep the one-time token out of history
+      $('vTitle').textContent = 'Email verified'; $('vMsg').textContent = 'Next: tell us about your restaurant. It takes a few minutes.';
+      $('vNext').href = r.next; $('vNext').hidden = false; setTimeout(() => location.href = r.next, 1500);
+    }).catch(e => { $('vTitle').textContent = 'That link did not work'; $('vMsg').textContent = e.message; });
+  } else {
+    const st = await api('/api/signup/status').catch(() => ({ open: false }));
+    show(st.open ? 'signupView' : 'closedView');
+    let email = '';
+    $('signupForm').onsubmit = async e => {
+      e.preventDefault(); $('suErr').textContent = '';
+      const d = Object.fromEntries(new FormData(e.target));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return $('suErr').textContent = 'Enter a valid email.';
+      if ((d.password || '').length < 8) return $('suErr').textContent = 'Password must be at least 8 characters.';
+      $('suBtn').disabled = true; // one submit at a time
+      try { await api('/api/signup', { body: d }); email = d.email; $('sentTo').textContent = email; show('sentView'); }
+      catch (err) { $('suErr').textContent = err.message; }
+      finally { $('suBtn').disabled = false; }
+    };
+    $('resendBtn').onclick = async () => {
+      $('resendBtn').disabled = true;
+      try { await api('/api/resend-verification', { body: { email } }); $('rsMsg').textContent = 'Sent again.'; }
+      catch (err) { $('rsMsg').textContent = err.message; }
+      setTimeout(() => $('resendBtn').disabled = false, 30000);
+    };
+  }
+</script>
+</body>
+</html>

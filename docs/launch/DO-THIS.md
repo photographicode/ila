@@ -30,7 +30,7 @@ Everything is ready online. You only need your phone, a charger and 20 printed c
 
 ## Targets
 - 10 cafés a day, 4 days a week = 40 a week.
-- Goal: **first paying café before 31 Dec 2026**. 25 founding cafés at ₹299 = ₹7,475/month. Then ₹499 for everyone after.
+- Goal: **first paying café before 31 Dec 2026**. One plan: ₹999/month per outlet after a 7-day free trial. The first 10 restaurants keep ₹999 for 12 months.
 
 ## Rules
 - Pages say "sample" and "not affiliated". Never tell an owner that the page is already live on Google.

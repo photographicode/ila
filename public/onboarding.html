@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up your restaurant · ILA</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/account.css">
+</head>
+<body>
+<main>
+  <div class="top noprint"><a class="mark" href="/">ila</a><a href="/dashboard">Skip to dashboard</a></div>
+  <ol class="steps noprint" id="steps"><li>Restaurant</li><li>Your look</li><li>Menu</li><li>Tables and QR</li><li>Test order</li></ol>
+  <div id="view"></div>
+</main>
+<script type="module">
+  import { api, esc, THEMES, uploadImage, parseTable } from '/assets/ui.js';
+  const view = document.getElementById('view');
+  const steps = [...document.querySelectorAll('#steps li')];
+  const busy = async (btn, fn) => { btn.disabled = true; const err = btn.parentElement.querySelector('.err') || btn.closest('form')?.querySelector('.err');
+    try { await fn(); } catch (e) { if (err) err.textContent = e.message; else alert(e.message); } finally { btn.disabled = false; } };
+  let me = await api('/api/me');
+  if (!me.user) location.href = '/dashboard';
+  let step = me.user.hotel_id ? Math.min(Math.max(+new URLSearchParams(location.search).get('step') || 1, 1), 4) : 0;
+  const go = n => { step = n; history.replaceState(null, '', `/onboarding?step=${n}`); draw(); };
+
+  function draw() {
+    steps.forEach((li, i) => { li.className = i === step ? 'on' : i < step ? 'done' : ''; });
+    ({ 0: details, 1: look, 2: menu, 3: tables, 4: test })[step]();
+    view.querySelector('h1')?.focus?.();
+  }
+
+  function details() {
+    view.innerHTML = `<h1 tabindex="-1">Tell us about your restaurant</h1><p class="lead">Your 7 free days start when you press Create. No card needed.</p>
+      <form class="card" id="f">
+        <label>Restaurant name<input name="name" id="ob-name" required maxlength="120" autocomplete="organization" value="${esc(new URLSearchParams(location.search).get('name') || '')}"></label>
+        <label>Area / city<input name="city" id="ob-city" maxlength="120" autocomplete="address-level2" placeholder="Kakkanad, Kochi"></label>
+        <label>Phone for guests<input name="phone" id="ob-phone" type="tel" maxlength="30" autocomplete="tel"></label>
+        <label>Cuisine<input name="cuisine" id="ob-cuisine" maxlength="120" autocomplete="off" placeholder="Kerala · Seafood"></label>
+        <label>How many tables?<input name="tables" id="ob-tables" type="number" min="0" max="100" value="6" autocomplete="off"></label>
+        <button class="btn primary" id="go">Create my restaurant</button><p class="err" role="alert"></p></form>`;
+    view.querySelector('#f').onsubmit = e => { e.preventDefault(); busy(e.submitter || view.querySelector('#go'), async () => {
+      const d = Object.fromEntries(new FormData(e.target));
+      await api('/api/onboarding', { body: { ...d, tables: +d.tables } });
+      me = await api('/api/me'); go(1);
+    }); };
+  }
+
+  async function look() {
+    const h = await api('/api/hotel');
+    let theme = { preset: 'leaf', ...h.theme }; const profile = { ...h.profile };
+    const render = () => {
+      view.innerHTML = `<h1 tabindex="-1">Make it look like ${esc(h.name)}</h1><p class="lead">Your guests see this on the menu and your restaurant website. You can change it any time under Design.</p>
+        <div class="card"><h2>Name and tagline</h2>
+          <label>Restaurant name<input id="lk-name" value="${esc(h.name)}" maxlength="120" autocomplete="organization"></label>
+          <label>Tagline<input id="lk-tag" value="${esc(profile.tagline || '')}" maxlength="160" autocomplete="off" placeholder="Homely Kerala meals since 1998"></label></div>
+        <div class="card"><h2>Style</h2><div class="presets">${Object.entries(THEMES).map(([k, t]) => `<button type="button" data-p="${k}" aria-pressed="${theme.preset === k}"><span class="sw">${[t.bg, t.brand, t.accent, t.text].map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(t.name)}</button>`).join('')}</div>
+          <label>Main colour<input type="color" id="lk-brand" value="${esc(theme.brand || THEMES[theme.preset]?.brand || '#2f6b2f')}" autocomplete="off"></label></div>
+        <div class="card"><h2>Logo and cover photo</h2><div class="pick">
+          ${['logo', 'cover'].map(k => `<div><div class="pv">${profile[k] ? `<img src="${esc(profile[k])}" alt="">` : `No ${k} yet`}</div>
+            <label>${k === 'logo' ? 'Logo' : 'Cover photo'}<input type="file" accept="image/png,image/jpeg,image/webp" data-up="${k}" autocomplete="off"></label></div>`).join('')}</div>
+          <p class="muted" style="font-size:15px;margin:0">Photos are resized on your phone before upload. A wide photo of your best dish or dining room works best as the cover.</p></div>
+        <div class="row"><button class="btn primary" id="save">Save and continue</button><button class="btn ghost" id="skip">Skip for now</button><p class="err" role="alert"></p></div>`;
+      view.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { theme = { preset: b.dataset.p }; render(); });
+      view.querySelector('#lk-brand').oninput = e => { theme.brand = e.target.value; };
+      view.querySelectorAll('[data-up]').forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return;
+        try { profile[i.dataset.up] = await uploadImage(f, i.dataset.up === 'logo' ? 400 : 1600); h.name = view.querySelector('#lk-name').value; profile.tagline = view.querySelector('#lk-tag').value; render(); }
+        catch (e) { view.querySelector('.err').textContent = e.message; } });
+      view.querySelector('#skip').onclick = () => go(2);
+      view.querySelector('#save').onclick = e => busy(e.target, async () => {
+        profile.tagline = view.querySelector('#lk-tag').value;
+        await api('/api/hotel', { method: 'PUT', body: { name: view.querySelector('#lk-name').value, theme, profile } }); go(2);
+      });
+    };
+    render();
+  }
+
+  function menu() {
+    view.innerHTML = `<h1 tabindex="-1">Add your menu</h1><p class="lead">Paste from Excel or a Petpooja / POS export (CSV). Columns we look for: name, category, price, description, veg.</p>
+      <div class="card"><label>Paste or upload<textarea id="mn-text" autocomplete="off" placeholder="name,category,price,veg&#10;Appam,Breakfast,30,veg&#10;Chicken stew,Curries,220,non-veg"></textarea></label>
+        <label>Or choose a CSV file<input type="file" id="mn-file" accept=".csv,text/csv,text/plain" autocomplete="off"></label>
+        <p class="muted" id="mn-preview" style="font-size:15px"></p>
+        <div class="row"><button class="btn primary" id="imp">Import dishes</button><button class="btn ghost" id="skip">I will add dishes later</button><p class="err" role="alert"></p></div></div>`;
+    const ta = view.querySelector('#mn-text'), pv = view.querySelector('#mn-preview');
+    const preview = () => { const rows = parseTable(ta.value); pv.textContent = rows.length ? `${rows.length} dishes found, e.g. ${rows.slice(0, 3).map(r => `${r.name} ₹${r.price}`).join(', ')}` : ''; return rows; };
+    ta.oninput = preview;
+    view.querySelector('#mn-file').onchange = async e => { const f = e.target.files[0]; if (f && f.size < 2e6) { ta.value = await f.text(); preview(); } };
+    view.querySelector('#skip').onclick = () => go(3);
+    view.querySelector('#imp').onclick = e => busy(e.target, async () => {
+      const rows = preview(); if (!rows.length) throw new Error('No dishes found. Check there is a name and a price column.');
+      const r = await api('/api/menu/import', { body: { rows } });
+      pv.textContent = `Added ${r.added} dishes${r.skipped ? `, skipped ${r.skipped}` : ''}.`; setTimeout(() => go(3), 900);
+    });
+  }
+
+  async function tables() {
+    const list = await api('/api/tables');
+    view.innerHTML = `<h1 tabindex="-1">Your table QR codes</h1><p class="lead noprint">Each code opens the menu for that table. Print this page and stick one on each table.</p>
+      <div class="card noprint"><div class="row"><label style="margin:0;flex:1">Add tables (names separated by commas)<input id="tb-new" placeholder="T7, T8, Patio 1" autocomplete="off"></label><button class="btn ghost" id="add">Add</button></div><p class="err" role="alert"></p></div>
+      <div class="qrs">${list.map(t => `<figure><img src="/api/qr.svg?text=${encodeURIComponent(t.url)}" alt="QR code for ${esc(t.label)}" width="160" height="160"><figcaption>${esc(t.label)}</figcaption></figure>`).join('') || '<p>No tables yet. Add some above.</p>'}</div>
+      <div class="row noprint" style="margin-top:16px"><button class="btn ghost" id="print">Print QR sheet</button><button class="btn primary" id="next">Continue</button></div>`;
+    view.querySelector('#add').onclick = e => busy(e.target, async () => {
+      const labels = view.querySelector('#tb-new').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!labels.length) throw new Error('Type at least one table name');
+      await api('/api/tables', { body: { labels } }); tables();
+    });
+    view.querySelector('#print').onclick = () => print();
+    view.querySelector('#next').onclick = () => go(4);
+  }
+
+  async function test() {
+    const list = await api('/api/tables');
+    const t = list[0];
+    view.innerHTML = `<h1 tabindex="-1">Place a test order</h1><p class="lead">See the whole loop before your first guest does.</p>
+      <div class="card"><ol style="margin:0;padding-left:20px;display:grid;gap:8px">
+        <li>Open the kitchen screen on this device: <a href="/dashboard#live" target="_blank" rel="noopener">Kitchen screen</a></li>
+        <li>${t ? `Open the menu for ${esc(t.label)} on your phone (scan its QR) or here: <a href="${esc(t.url)}" target="_blank" rel="noopener">Menu for ${esc(t.label)}</a>` : 'Add a table first, then open its menu.'}</li>
+        <li>Add a dish and press Send to kitchen. It appears on the kitchen screen with a sound.</li>
+        <li>Mark it Ready, then settle the bill from the waiter screen.</li></ol>
+        <p class="muted" style="font-size:15px;margin:12px 0 0">Test orders show in your reports. You can cancel them from the order history.</p></div>
+      <div class="row"><a class="btn primary" href="/dashboard">Go to my dashboard</a></div>`;
+  }
+  draw();
+</script>
+</body>
+</html>

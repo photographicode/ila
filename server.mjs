@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import os from 'node:os';
 import { resetDemo, DEMO_SLUG, DEMO_STAFF, DEMO_SUPER, DEMO_PASSWORD } from './scripts/demo-data.mjs';
+import { PLAN, DAY, TRIAL_MS, entitlement, reminderFor, webhookOk, checkoutOk, patchFromSubscription } from './lib/billing.mjs';
+import { makeMailer } from './lib/mail.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(ROOT, 'public');
@@ -16,9 +18,23 @@ const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 fs.mkdirSync(UPLOADS, { recursive: true });
 const PORT = +process.env.PORT || 4000;
+// Loopback by default (founder security decision, 8 Dec 2026): the Cloudflare tunnel reaches 127.0.0.1, so it still works.
+// Set HOST=0.0.0.0 only for a deliberate LAN phone demo.
+const HOST = process.env.HOST || '127.0.0.1';
+const LAN = !/^(127\.|localhost$|::1$)/.test(HOST);
 const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const BASE_HOST = new URL(PUBLIC_URL).hostname;
-const PLAN_PRICE = { standard: 1000 }; // ₹ per month: one plan, everything included (Joel, 26 Nov 2026)
+const PLAN_PRICE = { standard: PLAN.amount_paise / 100 }; // ₹999 per outlet per month: one plan, everything included (founder, 8 Dec 2026)
+// ILA's own SaaS billing keys. Separate from each restaurant's guest-payment keys (hotels.settings.rp_key_*). Server-side only.
+const ILA_RP = {
+  key: process.env.ILA_RAZORPAY_KEY_ID || '', secret: process.env.ILA_RAZORPAY_KEY_SECRET || '',
+  webhook: process.env.ILA_RAZORPAY_WEBHOOK_SECRET || '', plan: process.env.ILA_RAZORPAY_PLAN_ID || '',
+  // Live keys need the founder's explicit production switch; the API base may be pointed at a local fake only in test mode.
+  live: process.env.ILA_BILLING_LIVE === 'I_AUTHORISE_LIVE_BILLING',
+};
+ILA_RP.base = ILA_RP.key.startsWith('rzp_test_') && process.env.ILA_RAZORPAY_API_BASE ? process.env.ILA_RAZORPAY_API_BASE : 'https://api.razorpay.com';
+const billingReady = () => !!(ILA_RP.key && ILA_RP.secret && ILA_RP.webhook) && (ILA_RP.key.startsWith('rzp_test_') || (ILA_RP.live && ILA_RP.key.startsWith('rzp_live_')));
+const mailer = makeMailer({ env: process.env, publicUrl: PUBLIC_URL, dataDir: DATA });
 
 const db = new DatabaseSync(path.join(DATA, 'ila.db'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
@@ -61,6 +77,19 @@ CREATE INDEX IF NOT EXISTS audit_hotel ON audit(hotel_id, created_at);`);
 // sandbox = hotels made by the public demo super admin; wiped every night
 try { db.exec('ALTER TABLE hotels ADD COLUMN sandbox INTEGER NOT NULL DEFAULT 0'); } catch {}
 db.exec("UPDATE hotels SET plan='standard' WHERE plan<>'standard'"); // one plan now
+// V1 SaaS (8 Dec 2026): additive only. Times are UTC epoch milliseconds. Existing rows keep NULLs = "legacy", billed by hand.
+const addCol = (t, c) => { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } };
+for (const c of ['trial_started_at INTEGER', 'trial_ends_at INTEGER', 'subscription_status TEXT', "plan_code TEXT", 'current_period_start INTEGER',
+  'current_period_end INTEGER', 'payment_status TEXT', 'cancel_at_period_end INTEGER NOT NULL DEFAULT 0', 'cancelled_at INTEGER',
+  'rp_subscription_id TEXT', 'last_charged_at INTEGER', 'launch_locked_until INTEGER', 'billing_exempt INTEGER NOT NULL DEFAULT 0',
+  'reminders_sent TEXT', 'self_signup INTEGER NOT NULL DEFAULT 0']) addCol('hotels', c);
+addCol('users', 'email_verified INTEGER NOT NULL DEFAULT 1'); // pre-V1 accounts were made by an admin, so they count as verified
+db.exec(`CREATE TABLE IF NOT EXISTS email_tokens(hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose TEXT NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS billing_events(event_id TEXT PRIMARY KEY, event TEXT NOT NULL, hotel_id INTEGER, subscription_id TEXT,
+  received_at INTEGER NOT NULL, payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS platform_kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS hotels_rp_sub ON hotels(rp_subscription_id) WHERE rp_subscription_id IS NOT NULL;`);
 
 // ---------- helpers ----------
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -106,7 +135,8 @@ function readBody(req, limit = 4e6) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', c => { size += c.length; if (size > limit) { reject(new HttpError(413, 'Too large')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks)) : {}); } catch { reject(new HttpError(400, 'Bad JSON')); } });
+    // raw bytes are kept for webhook signature checks, which must use the exact body
+    req.on('end', () => { const raw = Buffer.concat(chunks); try { resolve({ raw, json: chunks.length ? JSON.parse(raw) : {} }); } catch { reject(new HttpError(400, 'Bad JSON')); } });
     req.on('error', reject);
   });
 }
@@ -171,7 +201,7 @@ function publicHotel(h) {
     settings: {
       payment_mode: s.payment_mode || 'postpay', tax_pct: +s.tax_pct || 0, upi_id: s.upi_id || '', payee: s.payee || h.name,
       razorpay: !!(s.rp_key_id && s.rp_key_secret), rp_key_id: s.rp_key_id || '', cash: s.allow_cash !== false,
-      demo_pay: !!s.demo_pay, accepting: s.accepting !== false, ordering: h.plan !== 'menu',
+      demo_pay: !!s.demo_pay, accepting: s.accepting !== false && entitlement(h).entitled, ordering: h.plan !== 'menu',
     },
   };
 }
@@ -383,6 +413,7 @@ on('POST', '/api/login', ({ body, req, res }) => {
     throw new HttpError(401, 'Wrong email or password');
   }
   failed.delete(key);
+  need(u.email_verified !== 0, 403, 'Please verify your email first. We sent you a link when you signed up.');
   startSession(res, u.id);
   audit({ user: u, req }, 'login', 'session', u.id, null, null);
   return { role: u.role };
@@ -395,9 +426,12 @@ on('POST', '/api/logout', (c) => {
   return { ok: true };
 });
 on('GET', '/api/me', ({ user }) => {
-  need(user, 401, 'Not logged in');
+  if (!user) return { user: null }; // logged-out check: 200 so login screens log no console error
   const h = user.hotel_id && hotelById(user.hotel_id);
-  return { user, hotel: h && { id: h.id, slug: h.slug, name: h.name, status: h.status, plan: h.plan, paid_until: h.paid_until, url: siteUrl(h), menuUrl: menuUrl(h) } };
+  const ent = h ? entitlement(h) : null;
+  return { user, needs_onboarding: user.role === 'owner' && !user.hotel_id,
+    hotel: h && { id: h.id, slug: h.slug, name: h.name, status: h.status, plan: h.plan, paid_until: h.paid_until, url: siteUrl(h), menuUrl: menuUrl(h),
+      billing: { ...ent, reminder: reminderFor(ent) } } };
 });
 on('PUT', '/api/password', c => {
   need(c.user, 401, 'Login required');
@@ -416,12 +450,39 @@ on('GET', '/api/hotel', c => {
   const { rp_key_secret, ...safe } = s;
   return { ...publicHotel(h), id: h.id, domain: h.domain || '', status: h.status, plan: h.plan, settings: { ...safe, rp_has_secret: !!rp_key_secret }, base: PUBLIC_URL };
 });
+// Each owner brands their own menu and website. Values are checked here, not only in the browser:
+// colours must be hex, pictures must be our uploads or https, text is length-capped. Unknown keys are dropped.
+const HEX = /^#[0-9a-fA-F]{3,8}$/;
+const imgUrl = v => { const s = str(v, 300); return /^\/uploads\/[\w.-]+$|^https:\/\/[^\s"'<>]+$/.test(s) ? s : ''; };
+function cleanTheme(t = {}) {
+  const o = {};
+  if (/^[a-z]{2,20}$/.test(t.preset || '')) o.preset = t.preset;
+  for (const k of ['bg', 'surface', 'text', 'muted', 'brand', 'accent']) if (HEX.test(t[k] || '')) o[k] = t[k];
+  if (/^[\w ]{2,40}$/.test(t.font || '')) o.font = t.font;
+  if (Number.isFinite(+t.radius) && t.radius !== '' && t.radius != null) o.radius = Math.min(Math.max(Math.round(+t.radius), 0), 32);
+  if (/^[a-z]{2,20}$/.test(t.layout || '')) o.layout = t.layout;
+  if (t.neu !== undefined) o.neu = !!t.neu;
+  return o;
+}
+function cleanProfile(p = {}) {
+  const o = {};
+  const text = { tagline: 160, about: 2000, cuisine: 120, price_range: 10, phone: 30, whatsapp: 30, email: 120, address: 300,
+    hours: 300, instagram: 200, facebook: 200, fssai: 30, gstin: 20, legal_name: 160 };
+  for (const [k, n] of Object.entries(text)) if (p[k] !== undefined) o[k] = str(p[k], n);
+  // links shown as buttons: https only, so a "javascript:" link can never reach a guest's phone
+  for (const k of ['maps_url', 'review_url', 'website', 'map']) if (p[k] !== undefined) { const s = str(p[k], 600); o[k] = /^https:\/\/[^\s"'<>]+$/.test(s) ? s : ''; }
+  for (const k of ['logo', 'cover']) if (p[k] !== undefined) o[k] = imgUrl(p[k]);
+  if (Array.isArray(p.gallery)) o.gallery = p.gallery.map(imgUrl).filter(Boolean).slice(0, 12);
+  // keep any other short string fields the dashboard already stores (forward compatible), but never objects or scripts
+  for (const [k, v] of Object.entries(p)) if (!(k in o) && /^[a-z_]{2,30}$/.test(k) && !/url$/.test(k) && typeof v === 'string') o[k] = str(v, 500);
+  return o;
+}
 on('PUT', '/api/hotel', c => {
   const u = owner(c); const h = hotelById(u.hotel_id); const b = c.body;
   const before = { name: h.name, domain: h.domain, settings: J(h.settings) };
   if (b.name !== undefined) { need(str(b.name), 400, 'Name required'); run('UPDATE hotels SET name=? WHERE id=?', str(b.name, 120), h.id); }
-  if (b.theme) run('UPDATE hotels SET theme=? WHERE id=?', JSON.stringify(b.theme).slice(0, 4000), h.id);
-  if (b.profile) run('UPDATE hotels SET profile=? WHERE id=?', JSON.stringify(b.profile).slice(0, 12000), h.id);
+  if (b.theme) run('UPDATE hotels SET theme=? WHERE id=?', JSON.stringify(cleanTheme(b.theme)), h.id);
+  if (b.profile) run('UPDATE hotels SET profile=? WHERE id=?', JSON.stringify(cleanProfile(b.profile)), h.id);
   if (b.domain !== undefined) {
     need(h.slug !== DEMO_SLUG, 403, 'The demo restaurant cannot change its domain');
     const d = str(b.domain, 120).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || null;
@@ -576,6 +637,18 @@ const csv = rows => rows.map(r => r.map(v => { const s = String(v ?? ''); const 
 on('GET', '/api/export/:what', c => {
   const u = owner(c);
   let body;
+  if (c.params.what === 'restaurant.json') { // everything in one file; works on expired trials too (GET is never gated)
+    const h = hotelById(u.hotel_id); const { rp_key_secret, ...settings } = J(h.settings);
+    const data = { exported_at: new Date().toISOString(), hotel: { name: h.name, slug: h.slug, domain: h.domain, created_at: h.created_at, theme: J(h.theme), profile: J(h.profile), settings },
+      menu: menuOf(h.id, true), tables: all('SELECT label,token FROM dtables WHERE hotel_id=? ORDER BY id', h.id),
+      staff: all('SELECT email,name,role FROM users WHERE hotel_id=? ORDER BY id', h.id),
+      orders: all('SELECT * FROM orders WHERE hotel_id=? ORDER BY id', h.id).map(o => ({ ...o, lines: J(o.lines) })),
+      payments: all('SELECT id,tab_id,order_ids,amount,method,status,rp_order,rp_payment,created_at FROM payments WHERE hotel_id=? ORDER BY id', h.id),
+      audit: all('SELECT id,user_name,role,action,entity,entity_id,before,after,created_at FROM audit WHERE hotel_id=? ORDER BY id', h.id),
+      billing: billingOf(h) };
+    c.res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${h.slug}-ila-export.json"` });
+    return c.res.end(JSON.stringify(data, null, 1));
+  }
   if (c.params.what === 'menu.csv') {
     body = csv([['category', 'name', 'description', 'price', 'veg', 'available'], ...menuOf(u.hotel_id, true).flatMap(cat => cat.items.map(i => [cat.name, i.name, i.description, (i.price / 100).toFixed(2), i.veg ? 'veg' : 'non-veg', i.available ? 'yes' : 'no']))]);
   } else if (c.params.what === 'orders.csv') {
@@ -820,7 +893,7 @@ const lanIp = () => Object.values(os.networkInterfaces()).flat()
 on('GET', '/api/demo/info', ({ req }) => {
   const h = q('SELECT id,name FROM hotels WHERE slug=?', DEMO_SLUG); need(h, 404, 'Demo hotel missing');
   const local = onThisPc(req), ip = lanIp();
-  const base = local && ip && !PUBLIC_URL.startsWith('https') ? `http://${ip}:${PORT}` : PUBLIC_URL;
+  const base = LAN && local && ip && !PUBLIC_URL.startsWith('https') ? `http://${ip}:${PORT}` : PUBLIC_URL;
   return { hotel: h.name, local, presenter: local ? PRESENTER : undefined, base, table: `${base}/m/${DEMO_SLUG}?t=kayal-t5`,
     staff: [...DEMO_STAFF, DEMO_SUPER].map(({ email, role }) => ({ email, role })), password: DEMO_PASSWORD };
 });
@@ -872,10 +945,237 @@ on('DELETE', '/api/staff/:id', c => {
   return { ok: true };
 });
 
+// ---------- V1: self-service signup, 7-day trial, ILA subscription ----------
+const hits = new Map(); // key -> {n, t}: simple fixed-window rate limits for signup and billing
+function limit(key, max, ms) {
+  const now = Date.now(), x = hits.get(key), fresh = !x || now - x.t >= ms;
+  const n = fresh ? 1 : x.n + 1; hits.set(key, { n, t: fresh ? now : x.t });
+  need(n <= max, 429, 'Too many attempts. Please try again later.');
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (now - v.t > 864e5) hits.delete(k); }, 36e5).unref();
+const ipOf = req => req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
+const tokenHash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const inr = paise => '₹' + (paise / 100).toLocaleString('en-IN');
+
+async function sendVerify(u) {
+  const t = rand(32); // only its hash is stored; the token itself exists only in the email
+  run("INSERT INTO email_tokens(hash,user_id,purpose,expires) VALUES(?,?,'verify',?)", tokenHash(t), u.id, Date.now() + DAY);
+  return mailer.send({ to: u.email, subject: 'Verify your email for ILA',
+    text: `Hello${u.name ? ' ' + u.name : ''},\n\nOpen this link to verify your email and set up your restaurant on ILA:\n${PUBLIC_URL}/verify-email?token=${t}\n\nThe link works for 24 hours. If you did not sign up, you can ignore this email.\n\nILA by Photographicode` });
+}
+on('GET', '/api/signup/status', () => ({ open: mailer.ready(), billing_online: billingReady(),
+  plan: { name: PLAN.name, price: inr(PLAN.amount_paise), period: 'month', per: 'outlet', trial_days: PLAN.trial_days } }));
+on('POST', '/api/signup', async ({ body, req }) => {
+  need(mailer.ready(), 503, 'Self sign-up opens soon. Please leave your number in the contact form and we will set you up.');
+  limit('su:' + ipOf(req), 5, 36e5);
+  const email = str(body.email, 120).toLowerCase(); need(EMAIL_RE.test(email), 400, 'Enter a valid email');
+  limit('sue:' + email, 3, 36e5);
+  const pw = String(body.password || ''); need(pw.length >= 8 && pw.length <= 200, 400, 'Password must be at least 8 characters');
+  const name = str(body.name, 80);
+  const existing = q('SELECT * FROM users WHERE email=?', email);
+  // Same answer either way, so the form cannot be used to find out who has an account.
+  if (existing) {
+    if (existing.email_verified === 0) await sendVerify(existing);
+    else await mailer.send({ to: email, subject: 'You already have an ILA account', text: `Someone tried to sign up with this email. You already have an ILA account.\nLog in here: ${PUBLIC_URL}/dashboard\n` });
+  } else {
+    const id = Number(run("INSERT INTO users(hotel_id,email,name,pass,role,email_verified) VALUES(NULL,?,?,?,'owner',0)", email, name, hashPw(pw)).lastInsertRowid);
+    audit({ req }, 'signup', 'user', id, null, { email });
+    await sendVerify({ id, email, name });
+  }
+  return { ok: true, message: 'Check your email for a verification link.' };
+});
+on('POST', '/api/resend-verification', async ({ body, req }) => {
+  need(mailer.ready(), 503, 'Email is not available right now');
+  limit('rv:' + ipOf(req), 5, 36e5);
+  const email = str(body.email, 120).toLowerCase(); limit('rve:' + email, 3, 36e5);
+  const u = q('SELECT * FROM users WHERE email=?', email);
+  if (u && u.email_verified === 0) await sendVerify(u);
+  return { ok: true };
+});
+on('POST', '/api/verify-email', ({ body, req, res }) => {
+  limit('ve:' + ipOf(req), 30, 36e5);
+  const row = q("SELECT * FROM email_tokens WHERE hash=? AND purpose='verify'", tokenHash(str(body.token, 100)));
+  need(row && !row.used && row.expires > Date.now(), 400, 'This link has expired or was already used. Log in, or ask for a new link.');
+  tx(() => { run('UPDATE email_tokens SET used=1 WHERE hash=?', row.hash); run('UPDATE users SET email_verified=1 WHERE id=?', row.user_id); });
+  startSession(res, row.user_id);
+  const u = q('SELECT id,hotel_id,email,name,role FROM users WHERE id=?', row.user_id);
+  audit({ user: u, req }, 'signup.verified', 'user', u.id, null, null);
+  return { ok: true, next: u.hotel_id ? '/dashboard' : '/onboarding' };
+});
+// Creates the restaurant and links the owner in one transaction, and starts the 7-day trial (no card, no mandate).
+on('POST', '/api/onboarding', c => {
+  const u = c.user; need(u, 401, 'Please log in first');
+  need(u.role === 'owner', 403, 'Only a restaurant owner account can set up a restaurant');
+  need(!u.hotel_id, 409, 'Your restaurant is already set up');
+  limit('ob:' + u.id, 10, 36e5);
+  const b = c.body; const name = str(b.name, 120); need(name.length >= 2, 400, 'Restaurant name required');
+  let base = slugify(b.slug || name).slice(0, 40).replace(/-$/, ''); if (base.length < 3) base = (base + '-menu').replace(/^-/, '');
+  const tables = Math.min(Math.max(Math.floor(+b.tables) || 0, 0), 100);
+  const theme = cleanTheme(b.theme || { preset: 'leaf' }); if (!theme.preset) theme.preset = 'leaf';
+  const profile = cleanProfile({ phone: b.phone, address: b.city, cuisine: b.cuisine, tagline: b.tagline });
+  const now = Date.now(), ends = now + TRIAL_MS;
+  const out = tx(() => {
+    need(!q('SELECT hotel_id FROM users WHERE id=?', u.id).hotel_id, 409, 'Your restaurant is already set up');
+    let slug = base, i = 2;
+    while (slug === DEMO_SLUG || q('SELECT 1 x FROM hotels WHERE slug=?', slug)) slug = `${base}-${i++}`;
+    const id = Number(run(`INSERT INTO hotels(slug,name,status,plan,theme,profile,settings,sandbox,self_signup,trial_started_at,trial_ends_at,subscription_status,plan_code)
+      VALUES(?,?,'trial','standard',?,?,?,0,1,?,?,'trialing',?)`, slug, name, JSON.stringify(theme), JSON.stringify(profile),
+      JSON.stringify({ payment_mode: 'postpay', tax_pct: 0, allow_cash: true }), now, ends, PLAN.code).lastInsertRowid);
+    run('UPDATE users SET hotel_id=? WHERE id=?', id, u.id);
+    for (let n = 1; n <= tables; n++) run('INSERT INTO dtables(hotel_id,label,token) VALUES(?,?,?)', id, `T${n}`, rand(9));
+    return { id, slug };
+  });
+  audit({ user: { ...u, hotel_id: out.id }, req: c.req }, 'hotel.signup', 'hotel', out.id, null, { name, slug: out.slug, tables, trial_ends_at: new Date(ends).toISOString() });
+  return { ...out, trial_ends_at: ends };
+});
+
+// ILA's Razorpay account (never a restaurant's). Test mode unless the founder sets the live switch.
+async function rzp(method, p, body) {
+  need(billingReady(), 503, 'Online subscription is not switched on yet. Please contact us to subscribe.');
+  const r = await fetch(ILA_RP.base + p, { method, body: body && JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(`${ILA_RP.key}:${ILA_RP.secret}`).toString('base64') } }).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : {};
+  need(r?.ok, 502, 'Payment provider error: ' + (d.error?.description || r?.status || 'unreachable'));
+  return d;
+}
+async function ilaPlanId() { // create the ₹999 monthly plan once per key, then reuse it
+  if (ILA_RP.plan) return ILA_RP.plan;
+  const k = 'rp_plan:' + ILA_RP.key; const row = q('SELECT v FROM platform_kv WHERE k=?', k); if (row) return row.v;
+  const d = await rzp('POST', '/v1/plans', { period: PLAN.period, interval: PLAN.interval, notes: { plan_code: PLAN.code },
+    item: { name: PLAN.name, amount: PLAN.amount_paise, currency: PLAN.currency, description: 'ILA Restaurant, per outlet per month' } });
+  run('INSERT OR REPLACE INTO platform_kv(k,v) VALUES(?,?)', k, d.id); return d.id;
+}
+const BILLING_COLS = new Set(['subscription_status', 'current_period_start', 'current_period_end', 'payment_status', 'last_charged_at', 'cancelled_at',
+  'cancel_at_period_end', 'rp_subscription_id', 'launch_locked_until', 'status', 'billing_exempt', 'trial_ends_at']);
+function setHotel(id, patch) {
+  const keys = Object.keys(patch).filter(k => BILLING_COLS.has(k)); if (!keys.length) return;
+  run(`UPDATE hotels SET ${keys.map(k => k + '=?').join(',')} WHERE id=?`, ...keys.map(k => patch[k] ?? null), id);
+}
+function billingOf(h, now = Date.now()) {
+  const ent = entitlement(h, now);
+  return { plan: { code: PLAN.code, name: PLAN.name, price: inr(PLAN.amount_paise), amount_paise: PLAN.amount_paise, trial_days: PLAN.trial_days },
+    entitlement: ent, reminder: reminderFor(ent),
+    trial: { started_at: h.trial_started_at, ends_at: h.trial_ends_at },
+    subscription: { status: h.subscription_status, payment_status: h.payment_status, current_period_start: h.current_period_start,
+      current_period_end: h.current_period_end, cancel_at_period_end: !!h.cancel_at_period_end, cancelled_at: h.cancelled_at, has_checkout: !!h.rp_subscription_id },
+    launch_locked_until: h.launch_locked_until, online: billingReady(), mode: ILA_RP.key.startsWith('rzp_live_') ? 'live' : 'test' };
+}
+on('GET', '/api/billing', c => billingOf(hotelById(owner(c).hotel_id)));
+on('POST', '/api/billing/subscribe', async c => {
+  const u = owner(c); const h = hotelById(u.hotel_id);
+  need(!h.sandbox && h.slug !== DEMO_SLUG, 403, 'The demo restaurant cannot subscribe');
+  need(c.body.consent === true, 400, 'Please tick the box to agree to the monthly ₹999 charge');
+  limit('sub:' + h.id, 10, 36e5);
+  need(!['authenticated', 'active', 'pending'].includes(h.subscription_status) || h.cancel_at_period_end, 409, 'You already have a subscription');
+  if (h.subscription_status === 'halted' && h.rp_subscription_id) { // retries ran out: stop the old mandate before setting up a new one
+    await rzp('POST', `/v1/subscriptions/${encodeURIComponent(h.rp_subscription_id)}/cancel`, { cancel_at_cycle_end: false });
+    setHotel(h.id, { subscription_status: 'cancelled', cancelled_at: Date.now(), cancel_at_period_end: 0 });
+  }
+  const now = Date.now(); const ent = entitlement(h, now);
+  // First charge only when the free or already-paid time runs out, so subscribing early never shortens the trial.
+  const startMs = ent.entitled && ent.until ? ent.until : 0;
+  const body = { plan_id: await ilaPlanId(), total_count: 120, quantity: 1, customer_notify: true, notes: { hotel_id: String(h.id), plan_code: PLAN.code } };
+  if (startMs > now + 36e5) body.start_at = Math.floor(startMs / 1000);
+  if (h.rp_subscription_id && h.subscription_status === 'created') { // unfinished checkout: reuse it only if Razorpay still has it unpaid with the same first-charge date
+    const old = await rzp('GET', `/v1/subscriptions/${encodeURIComponent(h.rp_subscription_id)}`).catch(() => null);
+    if (old?.status === 'created' && (old.start_at || undefined) === body.start_at)
+      return { key: ILA_RP.key, subscription_id: h.rp_subscription_id, amount: PLAN.amount_paise, reused: true, first_charge_at: body.start_at ? body.start_at * 1000 : now };
+    if (old?.status === 'created') await rzp('POST', `/v1/subscriptions/${encodeURIComponent(h.rp_subscription_id)}/cancel`, { cancel_at_cycle_end: false }).catch(() => null);
+  }
+  const d = await rzp('POST', '/v1/subscriptions', body);
+  setHotel(h.id, { rp_subscription_id: d.id, subscription_status: d.status || 'created', cancel_at_period_end: 0 });
+  audit(c, 'billing.subscribe', 'hotel', h.id, null, { subscription_id: d.id, first_charge: body.start_at ? new Date(body.start_at * 1000).toISOString() : 'on authorisation' });
+  return { key: ILA_RP.key, subscription_id: d.id, short_url: d.short_url, amount: PLAN.amount_paise, first_charge_at: body.start_at ? body.start_at * 1000 : now };
+});
+on('POST', '/api/billing/verify', async c => {
+  const u = owner(c); const h = hotelById(u.hotel_id);
+  need(h.rp_subscription_id, 400, 'No subscription checkout in progress');
+  need(checkoutOk(str(c.body.razorpay_payment_id, 64), h.rp_subscription_id, str(c.body.razorpay_signature, 128), ILA_RP.secret), 400, 'Payment verification failed');
+  // A browser callback is not proof of payment: ask Razorpay for the subscription and trust only its answer.
+  const sub = await rzp('GET', `/v1/subscriptions/${encodeURIComponent(h.rp_subscription_id)}`);
+  const patch = patchFromSubscription(h, sub, null);
+  setHotel(h.id, patch);
+  audit(c, 'billing.verify', 'hotel', h.id, { subscription_status: h.subscription_status }, patch);
+  return { ok: true, status: sub.status, billing: billingOf(hotelById(h.id)) };
+});
+on('POST', '/api/billing/cancel', async c => {
+  const u = owner(c); const h = hotelById(u.hotel_id);
+  need(c.body.confirm === true, 400, 'Please confirm the cancellation');
+  need(h.rp_subscription_id && ['created', 'authenticated', 'active', 'pending', 'halted'].includes(h.subscription_status), 400, 'There is no subscription to cancel');
+  // Paying subscriptions stop at the end of the paid month (no refund, no further charge); unstarted ones stop now.
+  const atEnd = ['active', 'pending'].includes(h.subscription_status);
+  const d = await rzp('POST', `/v1/subscriptions/${encodeURIComponent(h.rp_subscription_id)}/cancel`, { cancel_at_cycle_end: atEnd });
+  const patch = { ...patchFromSubscription(h, d, null), cancel_at_period_end: atEnd ? 1 : 0 };
+  if (!atEnd) { patch.subscription_status = d.status || 'cancelled'; patch.cancelled_at = Date.now(); }
+  setHotel(h.id, patch);
+  audit(c, 'billing.cancel', 'hotel', h.id, { subscription_status: h.subscription_status }, { ...patch, at_period_end: atEnd });
+  return { ok: true, billing: billingOf(hotelById(h.id)) };
+});
+// Razorpay -> ILA. Signature over the exact raw body; each event id is applied once, in the same transaction as its effect.
+on('POST', '/api/billing/webhook', c => {
+  need(ILA_RP.webhook, 503, 'Billing webhook not configured');
+  need(webhookOk(c.raw || Buffer.alloc(0), String(c.req.headers['x-razorpay-signature'] || ''), ILA_RP.webhook), 400, 'Bad signature');
+  const ev = c.body || {}; const event = str(ev.event, 60);
+  const sub = ev.payload?.subscription?.entity;
+  const eventId = str(c.req.headers['x-razorpay-event-id'], 100) || tokenHash(c.raw);
+  return tx(() => {
+    if (q('SELECT 1 x FROM billing_events WHERE event_id=?', eventId)) return { ok: true, duplicate: true };
+    const h = sub?.id ? q('SELECT * FROM hotels WHERE rp_subscription_id=?', str(sub.id, 60)) : null;
+    run('INSERT INTO billing_events(event_id,event,hotel_id,subscription_id,received_at,payload) VALUES(?,?,?,?,?,?)',
+      eventId, event, h?.id ?? null, sub?.id ? str(sub.id, 60) : null, Date.now(), c.raw.toString('utf8').slice(0, 20000));
+    if (!h || !event.startsWith('subscription.')) return { ok: true, applied: false }; // unknown or superseded subscription: kept for reconciliation only
+    const patch = patchFromSubscription(h, sub, event);
+    if (event === 'subscription.charged') {
+      if (h.status === 'trial') patch.status = 'active';
+      if (!h.launch_locked_until && q('SELECT COUNT(*) n FROM hotels WHERE launch_locked_until IS NOT NULL').n < PLAN.launch_lock_customers)
+        { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + PLAN.launch_lock_months); patch.launch_locked_until = d.getTime(); } // ₹999 locked for 12 calendar months for the first 10 paying outlets
+    }
+    setHotel(h.id, patch);
+    audit({ user: { hotel_id: h.id, id: null, name: 'Razorpay', role: 'system' }, req: c.req }, 'billing.' + event.slice(13), 'hotel', h.id,
+      { subscription_status: h.subscription_status, payment_status: h.payment_status, current_period_end: h.current_period_end }, patch);
+    return { ok: true, applied: true };
+  });
+});
+
+// Server-side entitlement gate for every write. After the trial (and no paid period) the restaurant can still
+// read and export everything, settle tables already open and use billing; new orders and paid edits stop.
+const GATE_ALLOW = /^\/api\/(login|logout|password|signup|resend-verification|verify-email|onboarding|leads|billing(\/[a-z]+)?|tabs\/\d+\/(settle|close)|payments\/\d+|requests\/\d+|orders\/\d+|hotel\/accepting|demo\/[a-z]+|super\/.*)$/;
+function gate(c, p) {
+  const m = /^\/api\/public\/([a-z0-9-]+)\/order$/.exec(p);
+  if (m) {
+    const h = q('SELECT * FROM hotels WHERE slug=?', m[1]);
+    need(!h || h.status === 'suspended' || entitlement(h).entitled, 402, 'This restaurant is not taking orders online right now. Please ask a waiter.');
+    return;
+  }
+  if (!c.user?.hotel_id || GATE_ALLOW.test(p)) return;
+  need(entitlement(hotelById(c.user.hotel_id)).entitled, 402, 'Your free trial has ended. Your data is safe and you can still view and export it. Subscribe from Billing to make changes and take orders again.');
+}
+
+// Trial reminder emails on days 5, 6 and 7 (in-app reminders come from /api/me and /api/billing and need no email).
+async function trialReminders(now = Date.now()) {
+  if (!mailer.ready()) return 0;
+  let sent = 0;
+  for (const h of all('SELECT * FROM hotels WHERE sandbox=0 AND trial_ends_at IS NOT NULL AND trial_ends_at>?', now)) {
+    const ent = entitlement(h, now); if (ent.state !== 'trial' || ent.trial_day < 5) continue;
+    const done = J(h.reminders_sent); const key = 'd' + ent.trial_day; if (done[key]) continue;
+    const o = q("SELECT email,name FROM users WHERE hotel_id=? AND role='owner' ORDER BY id LIMIT 1", h.id); if (!o) continue;
+    const ok = await mailer.send({ to: o.email, subject: `ILA: ${ent.days_left <= 1 ? 'your free trial ends today' : `${ent.days_left} days left in your free trial`}`,
+      text: `Hello${o.name ? ' ' + o.name : ''},\n\n${h.name} is on day ${ent.trial_day} of the 7-day free trial. It ends on ${new Date(h.trial_ends_at).toUTCString()}.\n\nTo keep taking orders, subscribe for ${inr(PLAN.amount_paise)} a month per outlet: ${PUBLIC_URL}/billing\nNo commission on your orders. Cancel any time. If you do not subscribe, nothing is charged and your records stay safe and exportable.\n\nILA by Photographicode` });
+    if (ok) { done[key] = now; run('UPDATE hotels SET reminders_sent=? WHERE id=?', JSON.stringify(done), h.id); sent++; }
+  }
+  return sent;
+}
+setInterval(() => trialReminders().catch(e => console.error('reminders', e)), 36e5).unref();
+on('POST', '/api/super/run-reminders', async c => { realSuper(c); return { sent: await trialReminders() }; });
+
 // ----- super admin -----
 on('GET', '/api/super/overview', c => {
   const su = superU(c); const sandboxOnly = su.role === 'demo_super';
   const hotels = all(`SELECT h.id,h.slug,h.name,h.domain,h.status,h.plan,h.paid_until,h.created_at,h.settings,h.sandbox,
+      h.trial_started_at,h.trial_ends_at,h.subscription_status,h.payment_status,h.plan_code,h.current_period_start,h.current_period_end,
+      h.cancel_at_period_end,h.cancelled_at,h.last_charged_at,h.launch_locked_until,h.billing_exempt,h.self_signup,
+      (SELECT MAX(created_at) FROM audit WHERE hotel_id=h.id) last_activity,
       (SELECT email FROM users WHERE hotel_id=h.id AND role='owner' LIMIT 1) owner,
       (SELECT COUNT(*) FROM dtables WHERE hotel_id=h.id) tables,
       (SELECT COUNT(*) FROM items WHERE hotel_id=h.id) items,
@@ -883,10 +1183,18 @@ on('GET', '/api/super/overview', c => {
       (SELECT COALESCE(SUM(total),0) FROM orders WHERE hotel_id=h.id AND status!='cancelled' AND created_at>=datetime('now','-30 days')) gmv30,
       (SELECT COUNT(*) FROM orders WHERE hotel_id=h.id AND date(created_at,'localtime')=date('now','localtime')) today,
       (SELECT MAX(created_at) FROM orders WHERE hotel_id=h.id) last_order
-    FROM hotels h ${sandboxOnly ? 'WHERE h.sandbox=1' : ''} ORDER BY h.id DESC`).map(({ settings, ...h }) => ({ ...h, demo_pay: !!J(settings).demo_pay, url: siteUrl(h), menu: menuUrl(h) }));
+    FROM hotels h ${sandboxOnly ? 'WHERE h.sandbox=1' : ''} ORDER BY h.id DESC`).map(({ settings, ...h }) => ({ ...h, demo_pay: !!J(settings).demo_pay, url: siteUrl(h), menu: menuUrl(h), billing: entitlement(h) }));
   const daily = all("SELECT date(created_at,'localtime') d, COUNT(*) orders, SUM(total) gross FROM orders WHERE status!='cancelled' AND created_at>=datetime('now','-30 days') GROUP BY d ORDER BY d");
-  const mrr = hotels.filter(h => h.status === 'active').reduce((s, h) => s + (PLAN_PRICE[h.plan] || 0), 0);
-  return { hotels, daily: sandboxOnly ? [] : daily, mrr, sandbox: sandboxOnly, leads: sandboxOnly ? [] : all('SELECT * FROM leads ORDER BY id DESC LIMIT 200'), plans: PLAN_PRICE };
+  // MRR counts only outlets with a Razorpay-confirmed paid period running now
+  const mrr = hotels.filter(h => h.billing.state === 'paid' && !h.billing.cancelling).length * PLAN_PRICE.standard;
+  const trials = hotels.filter(h => h.trial_ends_at);
+  const lifecycle = { signups: hotels.filter(h => h.self_signup).length, in_trial: trials.filter(h => h.billing.state === 'trial').length,
+    expired: hotels.filter(h => h.billing.state === 'expired').length, converted: trials.filter(h => h.last_charged_at).length,
+    cancelling_or_cancelled: hotels.filter(h => h.cancel_at_period_end || h.subscription_status === 'cancelled').length,
+    payment_failed: hotels.filter(h => h.payment_status === 'failed').length };
+  lifecycle.conversion_pct = trials.length ? Math.round(lifecycle.converted * 100 / trials.length) : 0;
+  return { hotels, daily: sandboxOnly ? [] : daily, mrr, lifecycle, billing_online: billingReady(), mail_ready: mailer.ready(), sandbox: sandboxOnly,
+    leads: sandboxOnly ? [] : all('SELECT * FROM leads ORDER BY id DESC LIMIT 200'), plans: PLAN_PRICE };
 });
 on('POST', '/api/super/hotels', c => {
   const su = superU(c); const b = c.body; const sandbox = su.role === 'demo_super' ? 1 : 0;
@@ -899,9 +1207,12 @@ on('POST', '/api/super/hotels', c => {
   const password = str(b.password) || rand(6);
   need(password.length >= 8, 400, 'Password must be at least 8 characters');
   const hid = tx(() => {
-    const id = Number(run(`INSERT INTO hotels(slug,name,status,plan,paid_until,theme,profile,settings,sandbox) VALUES(?,?,?,?,date('now','+30 days'),?,?,?,${sandbox})`,
+    // Real restaurants added by the admin get the same 7-day trial as self sign-ups; demo sandboxes have none.
+    const now = Date.now();
+    const id = Number(run(`INSERT INTO hotels(slug,name,status,plan,theme,profile,settings,sandbox,trial_started_at,trial_ends_at,subscription_status,plan_code) VALUES(?,?,?,?,?,?,?,${sandbox},?,?,?,?)`,
       slug, name, 'trial', 'standard', JSON.stringify({ preset: 'leaf' }),
-      JSON.stringify({ phone: str(b.phone, 30), address: str(b.city, 120) }), JSON.stringify({ payment_mode: 'postpay', tax_pct: 5, allow_cash: true })).lastInsertRowid);
+      JSON.stringify({ phone: str(b.phone, 30), address: str(b.city, 120) }), JSON.stringify({ payment_mode: 'postpay', tax_pct: 0, allow_cash: true }),
+      sandbox ? null : now, sandbox ? null : now + TRIAL_MS, sandbox ? null : 'trialing', PLAN.code).lastInsertRowid);
     run("INSERT INTO users(hotel_id,email,name,pass,role) VALUES(?,?,?,?,'owner')", id, email, str(b.ownerName, 80), hashPw(password));
     const n = Math.min(Math.max(Math.floor(+b.tables) || 0, 0), 100);
     for (let i = 1; i <= n; i++) run('INSERT INTO dtables(hotel_id,label,token) VALUES(?,?,?)', id, `T${i}`, rand(9));
@@ -918,6 +1229,14 @@ on('PUT', '/api/super/hotels/:id', c => {
   const paid = b.paid_until === undefined ? h.paid_until : (/^\d{4}-\d{2}-\d{2}$/.test(b.paid_until) ? b.paid_until : null);
   run('UPDATE hotels SET status=?, plan=?, paid_until=? WHERE id=?', status, plan, paid, h.id);
   if (b.demo_pay !== undefined) run('UPDATE hotels SET settings=? WHERE id=?', JSON.stringify({ ...J(h.settings), demo_pay: !!b.demo_pay }), h.id);
+  // Billing overrides are for the real platform admin only: exempt (comp/offline-paid) or a one-off trial extension.
+  if (c.user.role === 'super') {
+    const patch = {};
+    if (b.billing_exempt !== undefined) patch.billing_exempt = b.billing_exempt ? 1 : 0;
+    const ext = Math.floor(+b.extend_trial_days || 0);
+    if (ext) { need(ext > 0 && ext <= 30, 400, 'Extend by 1 to 30 days'); patch.trial_ends_at = Math.max(+h.trial_ends_at || 0, Date.now()) + ext * DAY; }
+    if (Object.keys(patch).length) { setHotel(h.id, patch); audit({ user: { ...c.user, hotel_id: h.id }, req: c.req }, 'billing.admin', 'hotel', h.id, null, patch); }
+  }
   return { ok: true };
 });
 on('POST', '/api/super/hotels/:id/reset-password', c => {
@@ -996,7 +1315,8 @@ function pages(req, res, url) {
     const demo = q("SELECT * FROM hotels WHERE slug='kayal-kitchen'");
     return demo ? sendPage(res, 'paper.html', demo) : notFound(res);
   }
-  const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html', '/demo': 'demo.html', '/try': 'try.html' }[p];
+  const fixed = { '/': 'index.html', '/kochi': 'kochi.html', '/admin': 'admin.html', '/dashboard': 'dashboard.html', '/demo': 'demo.html', '/try': 'try.html',
+    '/signup': 'signup.html', '/verify-email': 'signup.html', '/onboarding': 'onboarding.html', '/billing': 'billing.html' }[p];
   if (fixed) return sendPage(res, fixed);
   notFound(res);
 }
@@ -1028,7 +1348,9 @@ const server = http.createServer(async (req, res) => {
       const m = req.method === method && re.exec(url.pathname);
       if (!m) continue;
       if (method !== 'GET') need((req.headers['content-type'] || '').startsWith('application/json'), 415, 'JSON only'); // CSRF guard
-      const ctx = { req, res, params: m.groups || {}, query: url.searchParams, user: userOf(req), body: method === 'GET' ? {} : await readBody(req) };
+      const parsed = method === 'GET' ? { raw: null, json: {} } : await readBody(req);
+      const ctx = { req, res, params: m.groups || {}, query: url.searchParams, user: userOf(req), body: parsed.json, raw: parsed.raw };
+      if (method !== 'GET') gate(ctx, url.pathname);
       const out = await handler(ctx);
       if (!res.headersSent) { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(out ?? {})); }
       return;
@@ -1053,4 +1375,4 @@ if (process.env.NO_DEMO !== '1') ensureDemoSuper();
 // A brand-new demo hotel gets 30 days of sample history so the owner dashboard is not empty in a sales meeting.
 if (process.env.NO_DEMO !== '1' && process.env.DEMO_HISTORY !== '0' && !q("SELECT 1 x FROM orders o JOIN hotels h ON h.id=o.hotel_id WHERE h.slug='kayal-kitchen'")) resetDemo({ q, all, run, tx, hashPw, audit });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`Photographicode Menu running on ${PUBLIC_URL}  (admin: /admin, hotel dashboard: /dashboard)`));
+server.listen(PORT, HOST, () => console.log(`Photographicode Menu on ${HOST}:${PORT}, ${PUBLIC_URL}  (admin: /admin, hotel dashboard: /dashboard)`));

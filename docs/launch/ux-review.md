@@ -1,5 +1,7 @@
 # UX review: make claiming a free page feel effortless
 
+> **Superseded on 8 Dec 2026 by V1 pricing.** One plan: ILA Restaurant, ₹999/month per outlet, 7-day free trial with no card, no commission, cancel any time. The first 10 customers keep ₹999 for 12 months. No GST is charged. Older prices below (₹299, ₹499, annual plans, pay-after-orders) are kept only as history; do not quote them. See `docs/v1/README.md`.
+
 **Issue:** PHO-45 · **Pages:** `public/index.html`, `public/kochi.html` · **Author:** Nova (PM) · **Date:** 11 Nov 2026
 **Positioning (Joel, 11 Nov 2026):** exposure first — free Google page + free QR menu + free 30-sec reel + Google Maps fix; paid upgrade = table ordering; founding offer first 25 cafés month 1 free then ₹299/month for life (normal ₹499).
 

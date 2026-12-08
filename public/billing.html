@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Billing · ILA</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/account.css">
+</head>
+<body>
+<main>
+  <div class="top"><a class="mark" href="/">ila</a><a href="/dashboard">Back to dashboard</a></div>
+  <h1>Billing</h1>
+  <div id="view"><p class="muted">Loading…</p></div>
+</main>
+<script type="module">
+  import { api, esc } from '/assets/ui.js';
+  const view = document.getElementById('view');
+  const day = ms => ms ? new Date(+ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  const me = await api('/api/me');
+  if (!me.user) location.href = '/dashboard';
+  else if (me.needs_onboarding) location.href = '/onboarding';
+  else if (me.user.role !== 'owner') view.innerHTML = '<p>Only the restaurant owner can manage billing.</p>';
+  else draw();
+
+  async function draw() {
+    const b = await api('/api/billing');
+    const e = b.entitlement, s = b.subscription;
+    const statusText = { trial: `Free trial, ${e.days_left} day${e.days_left === 1 ? '' : 's'} left (ends ${day(e.until)})`, paid: `Subscribed, paid until ${day(e.until)}${e.cancelling ? ' (cancelled, no further charge)' : ''}`,
+      expired: e.was_paid ? 'Subscription ended. Ordering is paused until you subscribe again.' : 'Trial ended. Ordering is paused until you subscribe.', legacy: 'Billed by arrangement with ILA', exempt: 'Billed by arrangement with ILA', demo: 'Demo restaurant', suspended: 'Suspended. Please contact us.' }[e.state] || e.state;
+    const canSubscribe = !['legacy', 'exempt', 'demo', 'suspended'].includes(e.state) && (!['authenticated', 'active', 'pending'].includes(s.status) || s.cancel_at_period_end);
+    const canCancel = ['created', 'authenticated', 'active', 'pending', 'halted'].includes(s.status) && !s.cancel_at_period_end;
+    view.innerHTML = `
+      ${b.reminder ? `<p class="banner ${b.reminder.level === 'expired' ? 'expired' : ''}" role="status">${esc(b.reminder.text)}</p>` : ''}
+      <div class="card"><h2>${esc(b.plan.name)}</h2><div class="price">${esc(b.plan.price)}<small> /month per outlet</small></div>
+        <dl class="kv" style="margin-top:16px"><dt>Status</dt><dd>${esc(statusText)}</dd>
+          <dt>Trial</dt><dd>${day(b.trial.started_at)} to ${day(b.trial.ends_at)}</dd>
+          ${s.current_period_end ? `<dt>Current period</dt><dd>${day(s.current_period_start)} to ${day(s.current_period_end)}</dd>` : ''}
+          ${s.payment_status ? `<dt>Last payment</dt><dd>${esc(s.payment_status)}</dd>` : ''}
+          ${b.launch_locked_until ? `<dt>Launch price</dt><dd>₹999 locked until ${day(b.launch_locked_until)}</dd>` : ''}</dl></div>
+      ${canSubscribe ? `<div class="card" id="subCard"><h2>Subscribe</h2>
+        ${b.online ? `<p>You pay ₹999 a month for this outlet through Razorpay: UPI AutoPay, card or eMandate where your bank supports it.
+          ${e.state === 'trial' || e.state === 'paid' ? `Your first ₹999 is charged on <b>${day(e.until)}</b>, when your current free or paid time ends. To set up AutoPay, Razorpay may take a small authorisation amount that is refunded.` : 'The first ₹999 is charged when you authorise.'}
+          It renews monthly until you cancel. No commission on your orders. Taxes only as legally applicable.</p>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="consent" style="min-height:0;width:22px;height:22px;flex:none;margin-top:2px" autocomplete="off">
+            <span>I agree to pay ₹999 every month for this outlet until I cancel, and I can cancel any time from this page.</span></label>
+          <button class="btn primary" id="subBtn">Subscribe with Razorpay</button>`
+        : `<p>Online subscription is not switched on yet. Ask us and we will set it up: <a href="tel:+918075411602">call us</a> or use the <a href="/#contact">contact form</a>.</p>`}
+        <p class="err" role="alert"></p></div>` : ''}
+      ${canCancel ? `<div class="card"><h2>Cancel</h2><p>${s.status === 'active' || s.status === 'pending' ? 'Your plan keeps working to the end of the month you paid for. Nothing more is charged.' : 'Your subscription stops now. Nothing will be charged.'} Your records stay and you can export them.</p>
+        <button class="btn ghost" id="cancelBtn">Cancel my subscription</button><p class="err" role="alert"></p></div>` : ''}
+      <div class="card"><h2>Your data</h2><p>Download everything any time, even after a trial ends.</p>
+        <div class="row"><a class="btn ghost" href="/api/export/restaurant.json">All data (JSON)</a><a class="btn ghost" href="/api/export/menu.csv">Menu (CSV)</a><a class="btn ghost" href="/api/export/orders.csv">Orders (CSV)</a></div></div>`;
+
+    const sub = document.getElementById('subBtn');
+    if (sub) sub.onclick = async () => {
+      const err = sub.parentElement.querySelector('.err'); err.textContent = '';
+      if (!document.getElementById('consent').checked) return err.textContent = 'Please tick the box to agree to the monthly charge.';
+      sub.disabled = true;
+      try {
+        const r = await api('/api/billing/subscribe', { body: { consent: true } });
+        await new Promise((ok, no) => { if (window.Razorpay) return ok(); const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load Razorpay. Check your internet and try again.')); document.head.append(sc); });
+        new window.Razorpay({ key: r.key, subscription_id: r.subscription_id, name: 'ILA', description: 'ILA Restaurant, ₹999/month per outlet', prefill: { email: me.user.email },
+          handler: async resp => { try { await api('/api/billing/verify', { body: resp }); } catch (e) { alert(e.message); } draw(); },
+          modal: { ondismiss: () => { sub.disabled = false; } } }).open();
+      } catch (e) { err.textContent = e.message; sub.disabled = false; }
+    };
+    const cancel = document.getElementById('cancelBtn');
+    if (cancel) cancel.onclick = async () => {
+      if (!confirm('Cancel your ILA subscription?')) return;
+      cancel.disabled = true;
+      try { await api('/api/billing/cancel', { body: { confirm: true } }); draw(); }
+      catch (e) { cancel.parentElement.querySelector('.err').textContent = e.message; cancel.disabled = false; }
+    };
+  }
+</script>
+</body>
+</html>
