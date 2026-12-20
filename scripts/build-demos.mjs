@@ -94,7 +94,7 @@ const seen = new Set();
 const menuTpl = fs.readFileSync(path.join(ROOT, 'public', 'menu.html'), 'utf8');
 for (const f of ['demo-shim.js', 'menu.js', 'menu.css', 'pitch.css', 'pitch.js']) fs.copyFileSync(path.join(ROOT, 'public', 'assets', f), path.join(OUT, 'assets', f));
 const field = [];
-// AI-generated sample dish photos (tools/imggen/gen.py) -> site/assets/food/<dish-slug>.jpg; dishes without one keep the letter tile.
+// Sample dish photos (tools/imggen/gen.py) -> site/assets/food/<dish-slug>.jpg; dishes without one keep the letter tile.
 const FOOD = path.join(ROOT, 'site-assets', 'food');
 if (fs.existsSync(FOOD)) fs.cpSync(FOOD, path.join(OUT, 'assets', 'food'), { recursive: true });
 const photoOf = name => {
@@ -233,7 +233,7 @@ function pitchPage({ l, slug, kind, theme, menuQr, dishes }) {
 <section class="next">
   <h2>What happens next</h2>
   <ol><li><b>Send a photo of your menu</b> on WhatsApp.</li><li><b>We type it in</b>, add your logo, colours and dish photos.</li><li><b>Live in 24 hours</b>, with printed QR cards for your tables.</li></ol>
-  <p class="note">This is a sample. Dishes, prices, timings and AI-generated food photos are placeholders until you send your real menu (${dishes} sample dishes shown).</p>
+  <p class="note">This is a sample. Dishes, prices, timings and food photos are placeholders until you send your real menu (${dishes} sample dishes shown).</p>
 </section>
 </main>
 <footer class="foot">Sample proposal prepared by <a href="/cafes/">Photographicode</a>, Kochi. Not affiliated with ${name}.</footer>

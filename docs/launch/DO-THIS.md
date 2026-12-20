@@ -26,7 +26,7 @@ Everything is ready online. You only need your phone, a charger and 20 printed c
 ## After each visit
 - Tap **WhatsApp** in the field app. The message and their link are already filled in. Pick their contact and send it.
 - Follow-up messages for day 2 and day 7 will be in `followups.md` (Paperclip PHO-57).
-- **Interested?** Send me (Claude) the menu photo and say "make it live for <café>". I'll type the real menu into their page.
+- **Interested?** Send me the menu photo and say "make it live for <café>". I'll type the real menu into their page.
 
 ## Targets
 - 10 cafés a day, 4 days a week = 40 a week.
